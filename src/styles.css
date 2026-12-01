@@ -438,7 +438,7 @@
   .editorial-hero { height:710px; }
 }
 @media (max-width:850px) {
-  .editorial-hero { min-height:550px;height:620px;padding:0 6vw;gap:5vw; }
+  .editorial-hero { height:auto; min-height:0; padding:28px 6vw 12px; }
   .editorial-copy h1 { font-size:62px; }
   .editorial-image-wrap { min-height:410px;height:75%; }
   .floating-social { right:16px; }
@@ -461,7 +461,7 @@
   .dashboard-link { gap:3px;font-size:9px; }
   .dashboard-link svg { width:12px;height:12px; }
   .header-cart { width:34px;height:34px; }
-  .editorial-hero { padding:24px 18px 12px; }
+  .editorial-hero { height:auto; min-height:0; padding:18px 16px 8px; }
   .editorial-copy { padding:0; }
   .store-signature { margin-bottom:16px; font-size:11px; }
   .signature-avatar { width:32px; height:32px; }
@@ -476,8 +476,8 @@
   .editorial-image { object-position:center 37%; }
   .image-caption { bottom:-18px;left:19px;right:19px;font-size:8px; }
   .image-note { width:64px;height:64px;right:13px;top:13px;font-size:12px; }
-  .floating-social { z-index:2;right:20px;top:auto;bottom:25px;width:34px;height:34px;background:var(--background); }
-  .collection-section { padding:50px 18px 51px; }
+  .floating-social { display:none; }
+  .collection-section { padding:14px 16px 40px; }
   .section-intro { align-items:end;gap:8px; }
   .section-intro .eyebrow { margin-bottom:9px;font-size:8px; }
   .section-intro h2 { font-size:43px; }
