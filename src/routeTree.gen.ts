@@ -11,6 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as OrderOrderNumberRouteImport } from './routes/order.$orderNumber'
 import { Route as SStoreSlugRouteImport } from './routes/s.$storeSlug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +26,21 @@ const DashboardRoute = DashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrderOrderNumberRoute = OrderOrderNumberRouteImport.update({
+  id: '/order/$orderNumber',
+  path: '/order/$orderNumber',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SStoreSlugRoute = SStoreSlugRouteImport.update({
   id: '/s/$storeSlug',
   path: '/s/$storeSlug',
@@ -32,30 +50,61 @@ const SStoreSlugRoute = SStoreSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/s/$storeSlug': typeof SStoreSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/s/$storeSlug': typeof SStoreSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dashboard': typeof DashboardRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/order/$orderNumber': typeof OrderOrderNumberRoute
   '/s/$storeSlug': typeof SStoreSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/s/$storeSlug'
+  fullPaths:
+    | '/'
+    | '/dashboard'
+    | '/privacy'
+    | '/terms'
+    | '/order/$orderNumber'
+    | '/s/$storeSlug'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/s/$storeSlug'
-  id: '__root__' | '/' | '/dashboard' | '/s/$storeSlug'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/privacy'
+    | '/terms'
+    | '/order/$orderNumber'
+    | '/s/$storeSlug'
+  id:
+    | '__root__'
+    | '/'
+    | '/dashboard'
+    | '/privacy'
+    | '/terms'
+    | '/order/$orderNumber'
+    | '/s/$storeSlug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DashboardRoute: typeof DashboardRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
+  OrderOrderNumberRoute: typeof OrderOrderNumberRoute
   SStoreSlugRoute: typeof SStoreSlugRoute
 }
 
@@ -75,6 +124,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/order/$orderNumber': {
+      id: '/order/$orderNumber'
+      path: '/order/$orderNumber'
+      fullPath: '/order/$orderNumber'
+      preLoaderRoute: typeof OrderOrderNumberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$storeSlug': {
       id: '/s/$storeSlug'
       path: '/s/$storeSlug'
@@ -88,6 +158,9 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
+  OrderOrderNumberRoute: OrderOrderNumberRoute,
   SStoreSlugRoute: SStoreSlugRoute,
 }
 export const routeTree = rootRouteImport

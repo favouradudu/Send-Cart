@@ -14,6 +14,40 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_action_log: {
+        Row: {
+          action: string
+          actor_user_id: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          reason: string
+          target_id: string
+          target_table: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_user_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          reason: string
+          target_id: string
+          target_table: string
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          reason?: string
+          target_id?: string
+          target_table?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           id: string
@@ -286,14 +320,62 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_adjust_vendor_credits: {
+        Args: { p_delta: number; p_reason: string; p_vendor_id: string }
+        Returns: Json
+      }
+      admin_get_dashboard_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_review_upgrade: {
+        Args: { p_approve: boolean; p_reason: string; p_transaction_id: string }
+        Returns: Json
+      }
+      admin_update_order_status: {
+        Args: { p_order_id: string; p_reason: string; p_status: string }
+        Returns: Json
+      }
+      admin_update_vendor: {
+        Args: {
+          p_field: string
+          p_reason: string
+          p_value: Json
+          p_vendor_id: string
+        }
+        Returns: Json
+      }
       get_public_order_tracking: {
         Args: { p_order_number: string }
         Returns: Json
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
       }
       place_store_order:
         | {
@@ -319,7 +401,7 @@ export type Database = {
           }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -446,6 +528,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
   },
 } as const

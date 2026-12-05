@@ -31,3 +31,4 @@ use the editor.
 
 ## App architecture
 - Keep the storefront public and shareable, with seller management behind sign-in; public orders are validated and recorded atomically in the database so current prices, stock, delivery fees, and order limits are authoritative.
+- The `/admin` office uses a separate `public.user_roles` table; global reads are role-scoped, privileged writes are server-verified database functions, and every intervention records an actor and reason so vendor data cannot be exposed or changed by a forged client.
