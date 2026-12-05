@@ -24,6 +24,7 @@ export type Database = {
           unit_price: number
           variant: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           order_id: string
@@ -64,8 +65,10 @@ export type Database = {
           created_at: string
           customer_name: string
           customer_phone: string
+          delivery_address: string | null
           delivery_fee: number
           delivery_zone: string
+          dispatch_note: string | null
           id: string
           order_number: string
           status: string
@@ -73,12 +76,15 @@ export type Database = {
           total: number
           vendor_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_name: string
           customer_phone: string
+          delivery_address?: string | null
           delivery_fee: number
           delivery_zone: string
+          dispatch_note?: string | null
           id?: string
           order_number?: string
           status?: string
@@ -90,8 +96,10 @@ export type Database = {
           created_at?: string
           customer_name?: string
           customer_phone?: string
+          delivery_address?: string | null
           delivery_fee?: number
           delivery_zone?: string
+          dispatch_note?: string | null
           id?: string
           order_number?: string
           status?: string
@@ -102,6 +110,54 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          notes: string | null
+          payment_channel: string
+          plan_type: string
+          reference: string
+          status: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payment_channel?: string
+          plan_type: string
+          reference?: string
+          status?: string
+          vendor_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payment_channel?: string
+          plan_type?: string
+          reference?: string
+          status?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_transactions_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -121,10 +177,11 @@ export type Database = {
           price: number
           stock: number
           updated_at: string
-          variants: Json
+          variants: NonNullable<Json>
           vendor_id: string
           visible: boolean
         }
+        ComputedFields: never
         Insert: {
           category?: string
           compare_at_price?: number | null
@@ -136,7 +193,7 @@ export type Database = {
           price: number
           stock?: number
           updated_at?: string
-          variants?: Json
+          variants?: NonNullable<Json>
           vendor_id: string
           visible?: boolean
         }
@@ -151,7 +208,7 @@ export type Database = {
           price?: number
           stock?: number
           updated_at?: string
-          variants?: Json
+          variants?: NonNullable<Json>
           vendor_id?: string
           visible?: boolean
         }
@@ -173,7 +230,7 @@ export type Database = {
           bank_name: string
           bio: string
           created_at: string
-          delivery_zones: Json
+          delivery_zones: NonNullable<Json>
           id: string
           instagram_handle: string
           order_credits: number
@@ -181,9 +238,12 @@ export type Database = {
           store_active: boolean
           store_name: string
           store_slug: string
+          store_theme: string | null
           updated_at: string
+          vendor_code: string | null
           whatsapp_phone: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string
           bank_account?: string
@@ -191,7 +251,7 @@ export type Database = {
           bank_name?: string
           bio?: string
           created_at?: string
-          delivery_zones?: Json
+          delivery_zones?: NonNullable<Json>
           id: string
           instagram_handle?: string
           order_credits?: number
@@ -199,7 +259,9 @@ export type Database = {
           store_active?: boolean
           store_name?: string
           store_slug: string
+          store_theme?: string | null
           updated_at?: string
+          vendor_code?: string | null
           whatsapp_phone?: string
         }
         Update: {
@@ -209,7 +271,7 @@ export type Database = {
           bank_name?: string
           bio?: string
           created_at?: string
-          delivery_zones?: Json
+          delivery_zones?: NonNullable<Json>
           id?: string
           instagram_handle?: string
           order_credits?: number
@@ -217,7 +279,9 @@ export type Database = {
           store_active?: boolean
           store_name?: string
           store_slug?: string
+          store_theme?: string | null
           updated_at?: string
+          vendor_code?: string | null
           whatsapp_phone?: string
         }
         Relationships: []
@@ -227,16 +291,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      place_store_order: {
-        Args: {
-          p_customer_name: string
-          p_customer_phone: string
-          p_delivery_zone: string
-          p_items: Json
-          p_vendor_id: string
-        }
+      get_public_order_tracking: {
+        Args: { p_order_number: string }
         Returns: Json
       }
+      place_store_order:
+        | {
+            Args: {
+              p_customer_name: string
+              p_customer_phone: string
+              p_delivery_zone: string
+              p_items: Json
+              p_vendor_id: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_customer_name: string
+              p_customer_phone: string
+              p_delivery_address?: string
+              p_delivery_zone: string
+              p_items: Json
+              p_vendor_id: string
+            }
+            Returns: Json
+          }
     }
     Enums: {
       [_ in never]: never
