@@ -259,7 +259,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         vendorAccount: profile.bank_account,
         vendorAccountName: profile.bank_account_name,
       });
-      const vendorPhone = (profile.whatsapp_number || DEMO_VENDOR_PHONE).replace(/\D/g, "");
+      const vendorPhone = (profile.whatsapp_phone || DEMO_VENDOR_PHONE).replace(/\D/g, "");
       window.open(`https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`, "_blank");
       toast.success("Order recorded. Opened WhatsApp to send it to the seller.");
       setCart([]);
@@ -300,7 +300,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         <span>Thoughtful Lagos style, delivered to your door</span>
       </div>
       <header className="store-header">
-        <a className="brand-wordmark" href={isDemo ? "/" : `/${storeSlug}`} aria-label={`${profile.store_name} home`}>
+        <a className="brand-wordmark" href={isDemo ? "/" : `/s/${storeSlug}`} aria-label={`${profile.store_name} home`}>
           send<span>cart</span>
         </a>
         <nav className="store-header-nav" aria-label="Store">
@@ -354,8 +354,6 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
               <span className="trust-pill">💬 Instant WhatsApp Order</span>
             </div>
           </div>
-
-          <a className="floating-social" href={`https://instagram.com/${profile.instagram_handle}`} target="_blank" rel="noreferrer" aria-label={`Visit ${profile.store_name} on Instagram`}><Instagram /></a>
         </section>
 
         <section className="collection-section" id="collection">
