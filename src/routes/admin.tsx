@@ -211,7 +211,14 @@ function AdminOfficeRoute() {
         .order("created_at", { ascending: false })
         .limit(50);
       if (logData) setLogs(logData as ActionLogRow[]);
-    } catch (e: any) {
+      
+      const { data: feedbackData } = await supabase
+        .from("feedback_messages")
+        .select("*")
+        .order("created_at", { ascending: false });
+      setFeedbacks(feedbackData || []);
+      
+   } catch (e: any) {
       toast.error(e.message || "Failed to load admin data");
     }
   };
@@ -319,7 +326,20 @@ function AdminOfficeRoute() {
     }
   };
 
-  if (loading) {
+  const handleUpdateFeedbackStatus = async (id: string, newStatus: "replied" | "resolved" | "unread") => {
+    const { error } = await supabase
+      .from("feedback_messages")
+      .update({ status: newStatus })
+      .eq("id", id);
+    if (error) {
+      toast.error("Could not update status");
+    } else {
+      toast.success(`Marked feedback as ${newStatus}`);
+      setFeedbacks((prev) => prev.map((f) => (f.id === id ? { ...f, status: newStatus } : f)));
+    }
+  };
+  
+ if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-stone-950 text-stone-200">
         <RefreshCw className="h-6 w-6 animate-spin text-amber-500" />
@@ -441,7 +461,22 @@ function AdminOfficeRoute() {
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
+          {/* Notification Bell */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("feedback")}
+            className="relative p-2 rounded-lg text-stone-300 hover:text-stone-100 hover:bg-stone-800 transition-colors"
+            title="Feedback & Support Inbox"
+          >
+            <Bell className="h-4 w-4" />
+            {feedbacks.filter((f) => f.status === "unread").length > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white shadow-sm ring-2 ring-stone-950 animate-pulse">
+                {feedbacks.filter((f) => f.status === "unread").length}
+              </span>
+            )}
+          </button>
+
           <Button variant="ghost" size="sm" onClick={loadDashboardData} className="text-stone-400 hover:text-stone-200 hover:bg-stone-800 text-xs">
             <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Refresh
           </Button>
@@ -523,6 +558,19 @@ function AdminOfficeRoute() {
             }`}
           >
             Global Orders ({orders.length})
+          </button>
+          <button
+            onClick={() => setActiveTab("feedback")}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+              activeTab === "feedback" ? "bg-amber-500 text-stone-950" : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
+            }`}
+          >
+            Feedback Inbox
+            {feedbacks.filter((f) => f.status === "unread").length > 0 && (
+              <span className="bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                {feedbacks.filter((f) => f.status === "unread").length}
+              </span>
+            )}
           </button>
           <button
             onClick={() => setActiveTab("audit")}
@@ -731,7 +779,116 @@ function AdminOfficeRoute() {
           </div>
         )}
 
-        {/* TAB 4: AUDIT TRAIL */}
+        {/* TAB 4: FEEDBACK & INBOX */}
+        {activeTab === "feedback" && (
+          <div className="rounded-xl border border-stone-800 bg-stone-900/30 overflow-hidden">
+            <div className="px-5 py-4 border-b border-stone-800 flex items-center justify-between">
+              <div>
+                <h3 className="font-semibold text-stone-100 text-sm">Feedback & Direct Support Desk</h3>
+                <p className="text-xs text-stone-400">Incoming notes, feature ideas, and bugs from visitors and vendors.</p>
+              </div>
+            </div>
+
+            <div className="divide-y divide-stone-800/80">
+              {feedbacks.length === 0 ? (
+                <div className="p-8 text-center text-xs text-stone-500">No feedback submitted yet.</div>
+              ) : (
+                feedbacks.map((item) => {
+                  const cleanPhone = (item.sender_contact || "").replace(/\D/g, "");
+                  const isPhone = cleanPhone.length >= 10;
+                  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                    `Hi ${item.sender_name || "there"}, regarding your SendCart feedback on ${item.category}: "${item.message.slice(0, 50)}..."`
+                  )}`;
+                  const emailUrl = `mailto:${item.sender_contact}?subject=${encodeURIComponent(
+                    `SendCart Feedback Response: ${item.category}`
+                  )}&body=${encodeURIComponent(`Hi ${item.sender_name || ""},\n\nThank you for reaching out with your note:\n"${item.message}"\n\n`)}`;
+
+                  return (
+                    <div key={item.id} className="p-4 sm:p-5 flex flex-col sm:flex-row gap-4 justify-between items-start">
+                      <div className="space-y-1.5 max-w-2xl">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
+                              item.category === "issue"
+                                ? "bg-rose-500/10 text-rose-400 border border-rose-500/30"
+                                : item.category === "idea"
+                                ? "bg-amber-500/10 text-amber-400 border border-amber-500/30"
+                                : "bg-blue-500/10 text-blue-400 border border-blue-500/30"
+                            }`}
+                          >
+                            {item.category}
+                          </span>
+                          <span
+                            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                              item.status === "unread"
+                                ? "bg-rose-500 text-white"
+                                : item.status === "replied"
+                                ? "bg-blue-500/20 text-blue-300"
+                                : "bg-emerald-500/20 text-emerald-300"
+                            }`}
+                          >
+                            {item.status.toUpperCase()}
+                          </span>
+                          <span className="text-[11px] text-stone-400 font-mono">
+                            {new Date(item.created_at).toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-sm text-stone-200 whitespace-pre-wrap">{item.message}</p>
+                        <div className="flex flex-wrap items-center gap-3 text-xs text-stone-400 pt-1">
+                          <span>
+                            From: <strong className="text-stone-200">{item.sender_name || "Anonymous"}</strong>
+                          </span>
+                          <span>
+                            Contact: <strong className="text-amber-400 font-mono">{item.sender_contact}</strong>
+                          </span>
+                          {item.page_url && <span className="font-mono text-stone-400">Page: {item.page_url}</span>}
+                        </div>
+                      </div>
+
+                      <div className="flex sm:flex-col gap-2 shrink-0 w-full sm:w-auto">
+                        {isPhone ? (
+                          <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs h-8">
+                            <a href={whatsappUrl} target="_blank" rel="noreferrer">
+                              <MessageSquare className="h-3.5 w-3.5 mr-1" /> Reply on WhatsApp
+                            </a>
+                          </Button>
+                        ) : (
+                          <Button asChild size="sm" className="bg-blue-600 hover:bg-blue-500 text-white text-xs h-8">
+                            <a href={emailUrl}>
+                              <Mail className="h-3.5 w-3.5 mr-1" /> Reply via Email
+                            </a>
+                          </Button>
+                        )}
+
+                        {item.status !== "resolved" ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleUpdateFeedbackStatus(item.id, "resolved")}
+                            className="border-stone-700 hover:bg-stone-800 text-xs h-8 text-stone-300"
+                          >
+                            Mark Resolved
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleUpdateFeedbackStatus(item.id, "unread")}
+                            className="text-stone-400 hover:text-stone-200 text-xs h-8"
+                          >
+                            Mark Unread
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: AUDIT TRAIL */}
         {activeTab === "audit" && (
           <div className="rounded-xl border border-stone-800 bg-stone-900/30 divide-y divide-stone-800">
             {logs.length === 0 ? (
