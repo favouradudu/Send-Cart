@@ -20,6 +20,7 @@ import {
   Plus,
   Search,
   Settings2,
+  ShieldAlert,
   ShoppingBag,
   Sparkles,
   Store,
@@ -76,9 +77,8 @@ const SENDCART_BILLING = {
 function getTimeGreeting(): string {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) return "Good morning";
-  if (hour >= 12 && hour < 17) return "Good afternoon";
-  if (hour >= 17 && hour < 22) return "Good evening";
-  return "Good night";
+  if (hour >= 12 && hour < 18) return "Good afternoon";
+  return "Good evening"; // 18:00 to 04:59 (no "Good night")
 }
 
 export function VendorDashboard() {
@@ -93,6 +93,7 @@ export function VendorDashboard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [isAdminUser, setIsAdminUser] = useState(false);
   const [profile, setProfile] = useState<ShopProfile | null>(null);
   const [products, setProducts] = useState<ShopProduct[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -302,15 +303,18 @@ export function VendorDashboard() {
         setProducts([]);
         setOrders([]);
         setLoading(false);
+        setIsAdminUser(false);
         return;
       }
       setLoading(true);
-      const [profileResult, catalogResult, orderResult] = await Promise.all([
+      const [profileResult, catalogResult, orderResult, roleResult] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
         supabase.from("products").select("*").eq("vendor_id", userId).order("created_at", { ascending: false }),
         supabase.from("orders").select("id, order_number, customer_name, customer_phone, delivery_zone, delivery_address, total, status, created_at").eq("vendor_id", userId).order("created_at", { ascending: false }).limit(200),
+        supabase.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle(),
       ]);
       if (!active) return;
+      setIsAdminUser(Boolean(roleResult?.data));
       if (catalogResult.error) toast.error("We couldn’t load your products.");
       if (orderResult.error) toast.error("We couldn’t load your orders.");
 
@@ -804,8 +808,21 @@ export function VendorDashboard() {
       <header className="dashboard-topbar">
         <a className="brand-wordmark" href="/">send<span>cart</span></a>
         <span className="dashboard-store-label"><Store /> {profile.store_name}<span className="dashboard-status"><BadgeCheck /> Shop is open</span></span>
-        <div className="dashboard-top-actions"><Button asChild variant="outline"><a href={storeLink} target="_blank" rel="noreferrer"><ExternalLink /> View my shop</a></Button><Button variant="ghost" size="icon" aria-label="Sign out" onClick={() => void signOut()}><LogOut /></Button></div>
-      </header>
+        <div className="dashboard-top-actions">
+          {isAdminUser && (
+            <Button asChild variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 text-xs font-semibold gap-1.5 h-9">
+              <a href="/admin">
+                <ShieldAlert className="h-3.5 w-3.5" /> Admin Office <ArrowUpRight className="h-3 w-3" />
+              </a>
+            </Button>
+          )}
+          <Button asChild variant="outline">
+            <a href={storeLink} target="_blank" rel="noreferrer"><ExternalLink /> View my shop</a>
+          </Button>
+          <Button variant="ghost" size="icon" aria-label="Sign out" onClick={() => void signOut()}>
+            <LogOut />
+          </Button>
+        </div>
       <section className="dashboard-welcome">
         <div>
           <div className="dashboard-merchant-tag">
