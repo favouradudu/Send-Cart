@@ -78,7 +78,7 @@ function getTimeGreeting(): string {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) return "Good morning";
   if (hour >= 12 && hour < 18) return "Good afternoon";
-  return "Good evening"; // 18:00 to 04:59 (no "Good night")
+  if (hour >= 18 && hour < 5) return "Good evening";
 }
 
 export function VendorDashboard() {
