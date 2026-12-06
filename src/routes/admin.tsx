@@ -17,6 +17,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { toast } from "sonner";
+import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -128,37 +129,52 @@ function AdminOfficeRoute() {
   const [submittingAction, setSubmittingAction] = useState(false);
 
   useEffect(() => {
-    checkAuth();
-  }, []);
+    let active = true;
 
-  const checkAuth = async () => {
-    setLoading(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
-      setCurrentUser(null);
-      setIsAdmin(false);
+    const verifyUser = async (user: any) => {
+      setCurrentUser(user);
+      const { data: roleData } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (roleData) {
+        setIsAdmin(true);
+        await loadDashboardData();
+      } else {
+        setIsAdmin(false);
+      }
       setLoading(false);
-      return;
-    }
+    };
 
-    setCurrentUser(session.user);
+    const { data: listener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (!active) return;
+      if (session?.user) {
+        await verifyUser(session.user);
+      } else if (event === "SIGNED_OUT") {
+        setCurrentUser(null);
+        setIsAdmin(false);
+        setLoading(false);
+      }
+    });
 
-    // Verify role in public.user_roles
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", session.user.id)
-      .eq("role", "admin")
-      .maybeSingle();
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active && data.user) {
+        void verifyUser(data.user);
+      } else if (active) {
+        setLoading(false);
+      }
+    });
 
-    if (roleData) {
-      setIsAdmin(true);
-      await loadDashboardData();
-    } else {
-      setIsAdmin(false);
-    }
-    setLoading(false);
-  };
+    return () => {
+      active = false;
+      listener?.subscription?.unsubscribe();
+    };
+  }, []);
 
   const loadDashboardData = async () => {
     try {
@@ -206,6 +222,19 @@ function AdminOfficeRoute() {
       await checkAuth();
     }
     setAuthLoading(false);
+  };
+
+    const handleGoogleSignIn = async () => {
+    setAuthLoading(true);
+    try {
+      const { error } = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin + "/admin",
+      });
+      if (error) throw error;
+    } catch (err: any) {
+      toast.error(err.message || "Failed to initiate Google sign-in");
+      setAuthLoading(false);
+    }
   };
 
   const handleSignOut = async () => {
