@@ -15,6 +15,9 @@ import {
   Sliders,
   AlertTriangle,
   ArrowUpRight,
+  Bell,
+  Mail,
+  MessageSquare,
 } from "lucide-react";
 import { toast } from "sonner";
 import { lovable } from "@/integrations/lovable";
@@ -105,9 +108,11 @@ function AdminOfficeRoute() {
   const [password, setPassword] = useState("");
   const [authLoading, setAuthLoading] = useState(false);
 
+  
   // Admin Data State
-  const [activeTab, setActiveTab] = useState<"upgrades" | "vendors" | "orders" | "audit">("upgrades");
+  const [activeTab, setActiveTab] = useState<"upgrades" | "vendors" | "orders" | "feedback" | "audit">("upgrades");
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [feedbacks, setFeedbacks] = useState<any[]>([]);
   const [upgrades, setUpgrades] = useState<UpgradeTransaction[]>([]);
   const [vendors, setVendors] = useState<VendorRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
