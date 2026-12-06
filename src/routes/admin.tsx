@@ -1,0 +1,788 @@
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ShieldAlert,
+  ShieldCheck,
+  Store,
+  ShoppingBag,
+  TrendingUp,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Search,
+  RefreshCw,
+  LogOut,
+  Sliders,
+  AlertTriangle,
+  ArrowUpRight,
+} from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { formatNaira } from "@/lib/shop";
+
+export const Route = createFileRoute("/admin")({
+  head: () => ({
+    meta: [
+      { title: "SendCart God-Eye · Admin Command Office" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: AdminOfficeRoute,
+});
+
+type DashboardSummary = {
+  vendors_total: number;
+  stores_active: number;
+  products_total: number;
+  products_live: number;
+  orders_total: number;
+  orders_today: number;
+  gmv_total: number;
+  gmv_today: number;
+  upgrade_requests_pending: number;
+  upgrade_amount_pending: number;
+  platform_revenue_verified: number;
+};
+
+type VendorRow = {
+  id: string;
+  store_name: string;
+  store_slug: string;
+  plan: string;
+  order_credits: number;
+  store_active: boolean;
+  whatsapp_phone: string;
+  created_at: string;
+};
+
+type UpgradeTransaction = {
+  id: string;
+  reference: string;
+  vendor_id: string;
+  plan_type: string;
+  amount: number;
+  currency: string;
+  status: string;
+  notes: string | null;
+  created_at: string;
+};
+
+type OrderRow = {
+  id: string;
+  order_number: string;
+  vendor_id: string;
+  customer_name: string;
+  customer_phone: string;
+  delivery_zone: string;
+  total: number;
+  status: string;
+  created_at: string;
+};
+
+type ActionLogRow = {
+  id: string;
+  actor_user_id: string;
+  action: string;
+  target_table: string;
+  target_id: string;
+  reason: string;
+  details: any;
+  created_at: string;
+};
+
+function AdminOfficeRoute() {
+  const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+
+  // Sign-in state
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+
+  // Admin Data State
+  const [activeTab, setActiveTab] = useState<"upgrades" | "vendors" | "orders" | "audit">("upgrades");
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [upgrades, setUpgrades] = useState<UpgradeTransaction[]>([]);
+  const [vendors, setVendors] = useState<VendorRow[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [logs, setLogs] = useState<ActionLogRow[]>([]);
+  const [vendorSearch, setVendorSearch] = useState("");
+
+  // Action Dialogs
+  const [reviewDialog, setReviewDialog] = useState<{ open: boolean; tx: UpgradeTransaction | null; approve: boolean }>({
+    open: false,
+    tx: null,
+    approve: true,
+  });
+  const [creditDialog, setCreditDialog] = useState<{ open: boolean; vendor: VendorRow | null }>({
+    open: false,
+    vendor: null,
+  });
+  const [creditDelta, setCreditDelta] = useState<number>(50);
+  const [actionReason, setActionReason] = useState("");
+  const [submittingAction, setSubmittingAction] = useState(false);
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  const checkAuth = async () => {
+    setLoading(true);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) {
+      setCurrentUser(null);
+      setIsAdmin(false);
+      setLoading(false);
+      return;
+    }
+
+    setCurrentUser(session.user);
+
+    // Verify role in public.user_roles
+    const { data: roleData } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", session.user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+
+    if (roleData) {
+      setIsAdmin(true);
+      await loadDashboardData();
+    } else {
+      setIsAdmin(false);
+    }
+    setLoading(false);
+  };
+
+  const loadDashboardData = async () => {
+    try {
+      const { data: sumData, error: sumErr } = await (supabase.rpc as any)("admin_get_dashboard_summary");
+      if (!sumErr && sumData) setSummary(sumData as DashboardSummary);
+
+      const { data: upgData } = await supabase
+        .from("platform_transactions")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (upgData) setUpgrades(upgData as UpgradeTransaction[]);
+
+      const { data: vndData } = await supabase
+        .from("profiles")
+        .select("id, store_name, store_slug, plan, order_credits, store_active, whatsapp_phone, created_at")
+        .order("created_at", { ascending: false });
+      if (vndData) setVendors(vndData as VendorRow[]);
+
+      const { data: ordData } = await supabase
+        .from("orders")
+        .select("id, order_number, vendor_id, customer_name, customer_phone, delivery_zone, total, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (ordData) setOrders(ordData as OrderRow[]);
+
+      const { data: logData } = await supabase
+        .from("admin_action_log")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (logData) setLogs(logData as ActionLogRow[]);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to load admin data");
+    }
+  };
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Signed in");
+      await checkAuth();
+    }
+    setAuthLoading(false);
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    setCurrentUser(null);
+    setIsAdmin(false);
+    toast.success("Signed out");
+  };
+
+  const handleReviewUpgrade = async () => {
+    if (!reviewDialog.tx || !actionReason.trim()) {
+      toast.error("Please provide an audit reason of at least 4 characters.");
+      return;
+    }
+    setSubmittingAction(true);
+    try {
+      const { error } = await (supabase.rpc as any)("admin_review_upgrade", {
+        p_transaction_id: reviewDialog.tx.id,
+        p_approve: reviewDialog.approve,
+        p_reason: actionReason.trim(),
+      });
+      if (error) throw error;
+      toast.success(reviewDialog.approve ? "Upgrade approved and plan/credits activated!" : "Upgrade rejected.");
+      setReviewDialog({ open: false, tx: null, approve: true });
+      setActionReason("");
+      await loadDashboardData();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to review upgrade");
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
+  const handleAdjustCredits = async () => {
+    if (!creditDialog.vendor || !actionReason.trim()) {
+      toast.error("Please provide an audit reason.");
+      return;
+    }
+    setSubmittingAction(true);
+    try {
+      const { error } = await (supabase.rpc as any)("admin_adjust_vendor_credits", {
+        p_vendor_id: creditDialog.vendor.id,
+        p_delta: creditDelta,
+        p_reason: actionReason.trim(),
+      });
+      if (error) throw error;
+      toast.success(`Adjusted ${creditDelta > 0 ? "+" : ""}${creditDelta} credits for ${creditDialog.vendor.store_name}`);
+      setCreditDialog({ open: false, vendor: null });
+      setActionReason("");
+      await loadDashboardData();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to adjust credits");
+    } finally {
+      setSubmittingAction(false);
+    }
+  };
+
+  const handleToggleStoreStatus = async (vendor: VendorRow) => {
+    const newStatus = !vendor.store_active;
+    const reason = prompt(`Enter reason to ${newStatus ? "ACTIVATE" : "SUSPEND"} store "${vendor.store_name}":`);
+    if (!reason || reason.trim().length < 4) {
+      toast.error("An administrative reason is required.");
+      return;
+    }
+    try {
+      const { error } = await (supabase.rpc as any)("admin_update_vendor", {
+        p_vendor_id: vendor.id,
+        p_field: "store_active",
+        p_value: { value: newStatus },
+        p_reason: reason.trim(),
+      });
+      if (error) throw error;
+      toast.success(`Store ${newStatus ? "activated" : "suspended"}.`);
+      await loadDashboardData();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to toggle store status");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-stone-950 text-stone-200">
+        <RefreshCw className="h-6 w-6 animate-spin text-amber-500" />
+      </div>
+    );
+  }
+
+  // Not logged in: Show Admin Sign In
+  if (!currentUser) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-stone-950 px-4 text-stone-100">
+        <div className="w-full max-w-sm rounded-2xl border border-stone-800 bg-stone-900 p-8 shadow-2xl">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10 text-amber-400">
+              <ShieldAlert className="h-6 w-6" />
+            </div>
+            <h1 className="text-xl font-bold tracking-tight">SendCart Admin Office</h1>
+            <p className="mt-1 text-xs text-stone-400">Platform Command & God-Eye Oversight</p>
+          </div>
+          <form onSubmit={handleSignIn} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-stone-300">Admin Email</label>
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="favouradudu33@gmail.com"
+                required
+                className="border-stone-700 bg-stone-950 text-stone-100 placeholder:text-stone-600"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-stone-300">Password</label>
+              <Input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="border-stone-700 bg-stone-950 text-stone-100"
+              />
+            </div>
+            <Button type="submit" disabled={authLoading} className="w-full bg-amber-500 text-stone-950 hover:bg-amber-400 font-semibold">
+              {authLoading ? "Verifying..." : "Access God-Eye"}
+            </Button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // Logged in but not superadmin
+  if (!isAdmin) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-stone-950 px-4 text-stone-100">
+        <div className="w-full max-w-md rounded-2xl border border-rose-900/40 bg-stone-900 p-8 text-center shadow-2xl">
+          <AlertTriangle className="mx-auto mb-4 h-12 w-12 text-rose-500" />
+          <h2 className="text-xl font-bold">Unauthorized Admin Access</h2>
+          <p className="mt-2 text-sm text-stone-400">
+            Signed in as <span className="font-mono text-amber-400">{currentUser.email}</span>. This account does not possess the <code className="text-xs bg-stone-800 px-1 py-0.5 rounded text-rose-300">admin</code> role in <code className="text-xs bg-stone-800 px-1 py-0.5 rounded text-stone-300">public.user_roles</code>.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Button variant="outline" onClick={handleSignOut} className="border-stone-700 text-stone-300 hover:bg-stone-800">
+              Sign Out
+            </Button>
+            <Link to="/dashboard" className="inline-flex items-center justify-center rounded-md bg-stone-800 px-4 py-2 text-sm text-stone-200 hover:bg-stone-700">
+              Go to Vendor Dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const filteredVendors = vendors.filter(
+    (v) =>
+      v.store_name?.toLowerCase().includes(vendorSearch.toLowerCase()) ||
+      v.store_slug?.toLowerCase().includes(vendorSearch.toLowerCase()) ||
+      v.id.includes(vendorSearch)
+  );
+
+  return (
+    <div className="min-h-screen bg-stone-950 text-stone-100">
+      {/* Top God-Eye Nav */}
+      <header className="border-b border-stone-800/80 bg-stone-900/60 backdrop-blur sticky top-0 z-40 px-6 py-3.5 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-bold tracking-tight text-stone-100">SendCart God-Eye</span>
+              <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                ACTIVE
+              </span>
+            </div>
+            <p className="text-[11px] text-stone-400">Omniscient Platform Command & Audit</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={loadDashboardData} className="text-stone-400 hover:text-stone-200 hover:bg-stone-800 text-xs">
+            <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Refresh
+          </Button>
+          <div className="text-right hidden sm:block">
+            <p className="text-xs font-mono text-stone-300">{currentUser.email}</p>
+            <p className="text-[10px] text-stone-500">Superadmin</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={handleSignOut} className="border-stone-800 bg-stone-900 text-stone-300 hover:bg-stone-800 text-xs">
+            <LogOut className="h-3.5 w-3.5 sm:mr-1.5" />
+            <span className="hidden sm:inline">Sign Out</span>
+          </Button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* Real-time KPI summary */}
+        {summary && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <div className="rounded-xl border border-stone-800 bg-stone-900/40 p-4">
+              <div className="flex items-center justify-between text-stone-400 mb-1">
+                <span className="text-xs font-medium uppercase tracking-wider">Platform GMV</span>
+                <TrendingUp className="h-4 w-4 text-emerald-400" />
+              </div>
+              <p className="text-xl sm:text-2xl font-bold font-mono text-emerald-400">{formatNaira(summary.gmv_total)}</p>
+              <p className="text-[11px] text-stone-400 mt-1">Today: <span className="text-stone-200">{formatNaira(summary.gmv_today)}</span></p>
+            </div>
+
+            <div className="rounded-xl border border-stone-800 bg-stone-900/40 p-4">
+              <div className="flex items-center justify-between text-stone-400 mb-1">
+                <span className="text-xs font-medium uppercase tracking-wider">Total Orders</span>
+                <ShoppingBag className="h-4 w-4 text-sky-400" />
+              </div>
+              <p className="text-xl sm:text-2xl font-bold font-mono text-stone-100">{summary.orders_total}</p>
+              <p className="text-[11px] text-stone-400 mt-1">Today: <span className="text-stone-200">{summary.orders_today} orders</span></p>
+            </div>
+
+            <div className="rounded-xl border border-stone-800 bg-stone-900/40 p-4">
+              <div className="flex items-center justify-between text-stone-400 mb-1">
+                <span className="text-xs font-medium uppercase tracking-wider">Vendors / Stores</span>
+                <Store className="h-4 w-4 text-amber-400" />
+              </div>
+              <p className="text-xl sm:text-2xl font-bold font-mono text-stone-100">{summary.vendors_total}</p>
+              <p className="text-[11px] text-stone-400 mt-1">Active: <span className="text-emerald-400">{summary.stores_active} stores live</span></p>
+            </div>
+
+            <div className="rounded-xl border border-stone-800 bg-stone-900/40 p-4">
+              <div className="flex items-center justify-between text-stone-400 mb-1">
+                <span className="text-xs font-medium uppercase tracking-wider">Pending Upgrades</span>
+                <Clock className="h-4 w-4 text-amber-400" />
+              </div>
+              <p className="text-xl sm:text-2xl font-bold font-mono text-amber-400">{formatNaira(summary.upgrade_amount_pending)}</p>
+              <p className="text-[11px] text-stone-400 mt-1">{summary.upgrade_requests_pending} waiting review</p>
+            </div>
+          </div>
+        )}
+
+        {/* Tab Selector */}
+        <div className="flex gap-2 border-b border-stone-800 pb-2 overflow-x-auto text-sm">
+          <button
+            onClick={() => setActiveTab("upgrades")}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap ${
+              activeTab === "upgrades" ? "bg-amber-500 text-stone-950" : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
+            }`}
+          >
+            Pending Upgrades ({upgrades.filter((u) => u.status === "pending").length})
+          </button>
+          <button
+            onClick={() => setActiveTab("vendors")}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap ${
+              activeTab === "vendors" ? "bg-amber-500 text-stone-950" : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
+            }`}
+          >
+            All Vendors ({vendors.length})
+          </button>
+          <button
+            onClick={() => setActiveTab("orders")}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap ${
+              activeTab === "orders" ? "bg-amber-500 text-stone-950" : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
+            }`}
+          >
+            Global Orders ({orders.length})
+          </button>
+          <button
+            onClick={() => setActiveTab("audit")}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap ${
+              activeTab === "audit" ? "bg-amber-500 text-stone-950" : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
+            }`}
+          >
+            Audit Trail ({logs.length})
+          </button>
+        </div>
+
+        {/* TAB 1: PENDING UPGRADES */}
+        {activeTab === "upgrades" && (
+          <div className="rounded-xl border border-stone-800 bg-stone-900/30 overflow-hidden">
+            <div className="px-5 py-4 border-b border-stone-800 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-stone-100">Bank Transfer Upgrades & Credit Requests</h3>
+                <p className="text-xs text-stone-400">Verify vendor bank payments before unlocking entitlements</p>
+              </div>
+            </div>
+
+            {upgrades.filter((u) => u.status === "pending").length === 0 ? (
+              <div className="p-8 text-center text-sm text-stone-500">No pending upgrade requests right now.</div>
+            ) : (
+              <div className="divide-y divide-stone-800">
+                {upgrades
+                  .filter((u) => u.status === "pending")
+                  .map((tx) => {
+                    const vendor = vendors.find((v) => v.id === tx.vendor_id);
+                    return (
+                      <div key={tx.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                              {tx.reference}
+                            </span>
+                            <span className="text-xs text-stone-400 font-medium">Plan: <strong className="text-stone-200">{tx.plan_type}</strong></span>
+                            <span className="text-xs font-bold font-mono text-emerald-400">{formatNaira(tx.amount)}</span>
+                          </div>
+                          <p className="text-sm font-medium text-stone-200">
+                            Vendor: <span className="text-amber-200">{vendor ? vendor.store_name : tx.vendor_id}</span>
+                            {vendor && (
+                              <Link to="/s/$storeSlug" params={{ storeSlug: vendor.store_slug }} target="_blank" className="ml-2 text-xs text-sky-400 hover:underline">
+                                /s/{vendor.store_slug}
+                              </Link>
+                            )}
+                          </p>
+                          {tx.notes && <p className="text-xs text-stone-400 font-mono bg-stone-950 p-2 rounded">{tx.notes}</p>}
+                          <p className="text-[11px] text-stone-500">Submitted: {new Date(tx.created_at).toLocaleString("en-NG")}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            size="sm"
+                            onClick={() => {
+                              setReviewDialog({ open: true, tx, approve: true });
+                              setActionReason("Bank transfer verified in SendCart bank account");
+                            }}
+                            className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs"
+                          >
+                            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" /> Approve & Credit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setReviewDialog({ open: true, tx, approve: false });
+                              setActionReason("No matching bank transfer received");
+                            }}
+                            className="border-rose-900/60 text-rose-400 hover:bg-rose-950 text-xs"
+                          >
+                            <XCircle className="mr-1.5 h-3.5 w-3.5" /> Reject
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: VENDORS INSPECTOR */}
+        {activeTab === "vendors" && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-500" />
+                <Input
+                  placeholder="Search by store name, slug, or vendor ID..."
+                  value={vendorSearch}
+                  onChange={(e) => setVendorSearch(e.target.value)}
+                  className="pl-9 bg-stone-900 border-stone-800 text-stone-100 placeholder:text-stone-600 text-xs sm:text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-stone-800 bg-stone-900/30 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-stone-900/60 border-b border-stone-800 text-stone-400 uppercase tracking-wider">
+                  <tr>
+                    <th className="px-4 py-3">Store</th>
+                    <th className="px-4 py-3">Slug</th>
+                    <th className="px-4 py-3">Plan</th>
+                    <th className="px-4 py-3">Credits</th>
+                    <th className="px-4 py-3">WhatsApp</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">God-Eye Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-800">
+                  {filteredVendors.map((vnd) => (
+                    <tr key={vnd.id} className="hover:bg-stone-900/40">
+                      <td className="px-4 py-3 font-medium text-stone-200">
+                        {vnd.store_name}
+                        <p className="text-[10px] font-mono text-stone-500">{vnd.id}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link to="/s/$storeSlug" params={{ storeSlug: vnd.store_slug }} target="_blank" className="text-sky-400 hover:underline flex items-center gap-1">
+                          {vnd.store_slug} <ArrowUpRight className="h-3 w-3" />
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className="font-semibold uppercase tracking-wider text-[11px] text-amber-400">
+                          {vnd.plan}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 font-mono font-bold text-stone-200">{vnd.order_credits}</td>
+                      <td className="px-4 py-3 font-mono text-stone-400">{vnd.whatsapp_phone || "—"}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold ${
+                          vnd.store_active ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+                        }`}>
+                          {vnd.store_active ? "LIVE" : "SUSPENDED"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setCreditDialog({ open: true, vendor: vnd });
+                            setCreditDelta(50);
+                            setActionReason("Goodwill credit top-up");
+                          }}
+                          className="border-stone-800 bg-stone-900 text-stone-300 hover:bg-stone-800 text-[11px] h-7"
+                        >
+                          <Sliders className="h-3 w-3 mr-1" /> +/- Credits
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleToggleStoreStatus(vnd)}
+                          className={`text-[11px] h-7 ${
+                            vnd.store_active
+                              ? "border-rose-900/50 text-rose-400 hover:bg-rose-950"
+                              : "border-emerald-900/50 text-emerald-400 hover:bg-emerald-950"
+                          }`}
+                        >
+                          {vnd.store_active ? "Suspend" : "Activate"}
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: GLOBAL ORDERS */}
+        {activeTab === "orders" && (
+          <div className="rounded-xl border border-stone-800 bg-stone-900/30 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-stone-900/60 border-b border-stone-800 text-stone-400 uppercase tracking-wider">
+                <tr>
+                  <th className="px-4 py-3">Order #</th>
+                  <th className="px-4 py-3">Customer</th>
+                  <th className="px-4 py-3">Delivery Zone</th>
+                  <th className="px-4 py-3">Total</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Placed</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-800">
+                {orders.map((ord) => (
+                  <tr key={ord.id} className="hover:bg-stone-900/40">
+                    <td className="px-4 py-3 font-mono font-bold text-amber-400">{ord.order_number}</td>
+                    <td className="px-4 py-3 text-stone-200">
+                      {ord.customer_name}
+                      <p className="text-[10px] text-stone-500 font-mono">{ord.customer_phone}</p>
+                    </td>
+                    <td className="px-4 py-3 text-stone-400">{ord.delivery_zone}</td>
+                    <td className="px-4 py-3 font-mono font-semibold text-emerald-400">{formatNaira(ord.total)}</td>
+                    <td className="px-4 py-3">
+                      <span className="font-mono text-[10px] bg-stone-800 px-2 py-0.5 rounded text-stone-300">
+                        {ord.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-[11px] text-stone-500">
+                      {new Date(ord.created_at).toLocaleString("en-NG")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* TAB 4: AUDIT TRAIL */}
+        {activeTab === "audit" && (
+          <div className="rounded-xl border border-stone-800 bg-stone-900/30 divide-y divide-stone-800">
+            {logs.length === 0 ? (
+              <div className="p-8 text-center text-sm text-stone-500">No admin interventions recorded yet.</div>
+            ) : (
+              logs.map((log) => (
+                <div key={log.id} className="p-4 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                      {log.action}
+                    </span>
+                    <span className="text-[11px] text-stone-500 font-mono">{new Date(log.created_at).toLocaleString("en-NG")}</span>
+                  </div>
+                  <p className="text-xs text-stone-300">
+                    Target: <span className="font-mono text-stone-400">{log.target_table} ({log.target_id})</span>
+                  </p>
+                  <p className="text-xs text-stone-400 italic">"Reason: {log.reason}"</p>
+                  {log.details && (
+                    <pre className="text-[10px] font-mono bg-stone-950 p-2 rounded text-stone-400 overflow-x-auto">
+                      {JSON.stringify(log.details, null, 2)}
+                    </pre>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* REVIEW UPGRADE DIALOG */}
+      <Dialog open={reviewDialog.open} onOpenChange={(open) => !open && setReviewDialog({ open: false, tx: null, approve: true })}>
+        <DialogContent className="bg-stone-900 border-stone-800 text-stone-100">
+          <DialogHeader>
+            <DialogTitle className="text-stone-100">
+              {reviewDialog.approve ? "Approve & Credit Vendor" : "Reject Upgrade Request"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-xs text-stone-400">
+              {reviewDialog.approve
+                ? `You are confirming payment for reference "${reviewDialog.tx?.reference}". The vendor's tier or credits will be updated automatically in the database.`
+                : `You are declining this transaction. The vendor's plan will remain unchanged.`}
+            </p>
+            <div>
+              <label className="block text-xs font-medium text-stone-300 mb-1">Mandatory Audit Reason</label>
+              <Textarea
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                placeholder="Reason for approving/rejecting..."
+                className="bg-stone-950 border-stone-700 text-stone-100 text-xs"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setReviewDialog({ open: false, tx: null, approve: true })} className="border-stone-700 text-stone-300">
+              Cancel
+            </Button>
+            <Button
+              disabled={submittingAction}
+              onClick={handleReviewUpgrade}
+              className={reviewDialog.approve ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-rose-600 hover:bg-rose-500 text-white"}
+            >
+              {submittingAction ? "Processing..." : reviewDialog.approve ? "Confirm Approval" : "Confirm Rejection"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ADJUST CREDITS DIALOG */}
+      <Dialog open={creditDialog.open} onOpenChange={(open) => !open && setCreditDialog({ open: false, vendor: null })}>
+        <DialogContent className="bg-stone-900 border-stone-800 text-stone-100">
+          <DialogHeader>
+            <DialogTitle className="text-stone-100">Adjust Order Credits</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-xs text-stone-400">
+              Adjust credits for <strong className="text-stone-200">{creditDialog.vendor?.store_name}</strong> (Current: {creditDialog.vendor?.order_credits}).
+            </p>
+            <div>
+              <label className="block text-xs font-medium text-stone-300 mb-1">Credits Delta (positive or negative)</label>
+              <Input
+                type="number"
+                value={creditDelta}
+                onChange={(e) => setCreditDelta(parseInt(e.target.value, 10) || 0)}
+                className="bg-stone-950 border-stone-700 text-stone-100 font-mono text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-stone-300 mb-1">Mandatory Audit Reason</label>
+              <Textarea
+                value={actionReason}
+                onChange={(e) => setActionReason(e.target.value)}
+                placeholder="e.g. Goodwill topup for onboarding delay"
+                className="bg-stone-950 border-stone-700 text-stone-100 text-xs"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCreditDialog({ open: false, vendor: null })} className="border-stone-700 text-stone-300">
+              Cancel
+            </Button>
+            <Button disabled={submittingAction} onClick={handleAdjustCredits} className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold">
+              {submittingAction ? "Updating..." : "Apply Adjustment"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
