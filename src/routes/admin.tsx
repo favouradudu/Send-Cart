@@ -231,7 +231,6 @@ function AdminOfficeRoute() {
       toast.error(error.message);
     } else {
       toast.success("Signed in");
-      await checkAuth();
     }
     setAuthLoading(false);
   };

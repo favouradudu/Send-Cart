@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +57,7 @@ import {
 } from "@/lib/shop";
 
 type OrderStatus = "pending_confirmation" | "paid" | "dispatched" | "delivered";
-type OrderRecord = Omit<(typeof DEMO_ORDERS)[number], "status"> & { id: string; status: OrderStatus };
+type OrderRecord = Omit<Tables<"orders">, "status"> & { status: OrderStatus };
 type VendorAuthMode = "signin" | "signup";
 type DashboardTab = "overview" | "products" | "orders" | "settings";
 
@@ -78,7 +79,7 @@ function getTimeGreeting(): string {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) return "Good morning";
   if (hour >= 12 && hour < 18) return "Good afternoon";
-  if (hour >= 18 && hour < 5) return "Good evening";
+  return "Good evening";
 }
 
 export function VendorDashboard() {
@@ -310,7 +311,7 @@ export function VendorDashboard() {
       const [profileResult, catalogResult, orderResult, roleResult] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
         supabase.from("products").select("*").eq("vendor_id", userId).order("created_at", { ascending: false }),
-        supabase.from("orders").select("id, order_number, customer_name, customer_phone, delivery_zone, delivery_address, total, status, created_at").eq("vendor_id", userId).order("created_at", { ascending: false }).limit(200),
+        supabase.from("orders").select("*").eq("vendor_id", userId).order("created_at", { ascending: false }).limit(200),
         supabase.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle(),
       ]);
       if (!active) return;
@@ -664,7 +665,7 @@ export function VendorDashboard() {
 
     const updatePayload: Record<string, any> = { status };
     if (noteText) {
-      updatePayload.dispatch_note = noteText;
+      updatePayload["dispatch_note"] = noteText;
     }
 
     const { error } = await supabase
@@ -1793,7 +1794,7 @@ export function VendorDashboard() {
                 >
                   {upgradeBusy
                     ? "Logging request…"
-                    : `I Have Transferred ${formatNaira(upgradeTier === "credits" ? creditPackPrice : unlimitedMonthlyPrice)} — Send Receipt`}
+                    : `I Have Transferred ${formatNaira(upgradeTier === "credits" ? creditPackPrice : upgradeTier === "pro" ? proMonthlyPrice : powerMonthlyPrice)} — Send Receipt`}
                   <ArrowUpRight style={{ width: 16, height: 16, marginLeft: 6 }} />
                 </Button>
                 <Button

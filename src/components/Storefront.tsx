@@ -11,7 +11,7 @@ import {
   Copy,
   Heart,
   Instagram,
-  Loarder2,
+  Loader2,
   Menu,
   Minus,
   Plus,
@@ -254,10 +254,15 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         deliveryFee: createdOrder.delivery_fee,
         subtotal: createdOrder.subtotal,
         total: createdOrder.total,
-        items: createdOrder.items,
-        vendorBank: profile.bank_name,
-        vendorAccount: profile.bank_account,
-        vendorAccountName: profile.bank_account_name,
+        items: createdOrder.items.map(({ product, quantity, variant }) => ({
+          name: product.name,
+          quantity,
+          unitPrice: product.price,
+          variant,
+        })),
+        bankName: profile.bank_name,
+        bankAccount: profile.bank_account,
+        bankAccountName: profile.bank_account_name,
       });
       const vendorPhone = (profile.whatsapp_phone || DEMO_VENDOR_PHONE).replace(/\D/g, "");
       window.open(`https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`, "_blank");

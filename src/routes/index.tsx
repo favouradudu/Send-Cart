@@ -24,7 +24,7 @@ function LandingPage() {
           <span className="landing-logo">SendCart</span>
         </div>
         <div className="landing-nav-actions">
-          <Link to="/s/sendcart" className="landing-nav-link">
+          <Link to="/s/$storeSlug" params={{ storeSlug: "sendcart" }} className="landing-nav-link">
             See Example Store
           </Link>
           <Link to="/dashboard" className="landing-nav-btn">
@@ -54,7 +54,7 @@ function LandingPage() {
             Create Your Store — Free
             <ArrowRight size={18} />
           </Link>
-          <Link to="/s/sendcart" className="landing-secondary-btn">
+          <Link to="/s/$storeSlug" params={{ storeSlug: "sendcart" }} className="landing-secondary-btn">
             <Store size={18} />
             Explore Example Store
           </Link>
