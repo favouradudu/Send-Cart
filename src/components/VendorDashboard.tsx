@@ -823,6 +823,7 @@ export function VendorDashboard() {
             <LogOut />
           </Button>
         </div>
+      </header>
       <section className="dashboard-welcome">
         <div>
           <div className="dashboard-merchant-tag">
