@@ -120,11 +120,11 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         setProfile(shop as unknown as ShopProfile);
         setProducts((catalog ?? []) as unknown as ShopProduct[]);
 
-       // Auto-select the vendor's primary delivery zone
-       const shopZones = shop.delivery_zones ? Object.keys(shop.delivery_zones) : [];
-       if (shopZones.length > 0) {
-       setDeliveryZone(shopZones[0]);
-    }
+        // Auto-select the vendor's primary delivery zone
+        const shopZones = shop.delivery_zones ? Object.keys(shop.delivery_zones) : [];
+        if (shopZones[0]) {
+          setDeliveryZone(shopZones[0]);
+        }
       } catch {
         if (active) toast.error("This shop could not be opened just now.");
       } finally {
@@ -161,8 +161,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const deliveryFee = profile.delivery_zones[deliveryZone]?.fee ?? 0;
-
+  
   const addToCart = (product: ShopProduct, chosenVariant?: string) => {
     if (product.stock < 1) return;
     const variant = chosenVariant ?? selectedVariants[product.id] ?? product.variants[0] ?? "One size";
@@ -743,7 +742,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             <select
               id="delivery-zone"
               className="delivery-select"
-              value={deliveryZone}
+              value={activeDeliveryZone}
               onChange={(event) => setDeliveryZone(event.target.value)}
             >
               {Object.keys(profile.delivery_zones).map((zone) => {
@@ -755,7 +754,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 );
               })}
             </select>
-
+             
             <label htmlFor="delivery-address">Street address & nearest landmark</label>
             <Textarea
               id="delivery-address"
@@ -773,8 +772,8 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
               <strong>{formatNaira(subtotal)}</strong>
             </div>
             <div>
-              <span>Delivery · {deliveryZone}</span>
-              <strong>{getDeliveryFeeLabel(deliveryZone, deliveryFee)}</strong>
+              <span>Delivery · {activeDeliveryZone}</span>
+              <strong>{getDeliveryFeeLabel(activeDeliveryZone, deliveryFee)}</strong>
             </div>
             <div>
               <span>Total to transfer</span>
@@ -782,9 +781,9 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             </div>
             {deliveryFee === 0 && (
               <p className="delivery-policy-hint">
-                {deliveryZone.toLowerCase().includes("park")
+                {activeDeliveryZone.toLowerCase().includes("park")
                   ? "📦 Pay the driver or loader directly when picking up your package at the motor park."
-                  : deliveryZone.toLowerCase().includes("whatsapp") || deliveryZone.toLowerCase().includes("courier")
+                  : activeDeliveryZone.toLowerCase().includes("whatsapp") || activeDeliveryZone.toLowerCase().includes("courier")
                   ? "💬 Dispatch fee will be calculated on WhatsApp based on your exact landmark."
                   : "🛵 Transfer the product cost now, and pay the dispatch rider directly at your doorstep."}
               </p>
