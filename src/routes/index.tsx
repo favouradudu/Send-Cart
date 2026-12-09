@@ -50,7 +50,7 @@ function LandingPage() {
         </p>
 
         <div className="landing-cta-group">
-          <Link to="/dashboard" className="landing-primary-btn">
+          <Link to="/dashboard" search={{ mode: "signup" }} className="landing-primary-btn">
             Create Your Store — Free
             <ArrowRight size={18} />
           </Link>
