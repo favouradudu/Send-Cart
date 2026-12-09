@@ -23,6 +23,7 @@ export type ShopProfile = {
   vendor_code?: string;
   store_slug: string;
   store_name: string;
+  store_location?: string;
   bio: string;
   avatar_url: string;
   whatsapp_phone: string;
@@ -75,6 +76,7 @@ export const DEMO_PROFILE: ShopProfile = {
   vendor_code: "SC-VND-00101",
   store_slug: DEMO_SLUG,
   store_name: "SendCart Showcase",
+  store_location: "Nigeria", 
   bio: "Gadgets, luxury fragrances, apparel & sneakers — ordered direct on WhatsApp with zero middlemen.",
   avatar_url: "",
   whatsapp_phone: DEMO_VENDOR_PHONE,
