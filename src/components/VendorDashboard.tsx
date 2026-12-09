@@ -342,7 +342,6 @@ export function VendorDashboard() {
           bank_account: "",
           bank_account_name: "",
           delivery_zones: DEFAULT_DELIVERY_ZONES,
-          },
           store_active: true,
           plan: "free" as const,
           order_credits: 0,
