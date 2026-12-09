@@ -246,6 +246,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       setCheckoutOpen(false);
       setCartOpen(true);
       const text = buildWhatsAppOrderMessage({
+        storeName: profile.store_name,
         orderNumber: createdOrder.order_number,
         customerName: createdOrder.customer_name,
         customerPhone: createdOrder.customer_phone,
@@ -260,9 +261,9 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           unitPrice: product.price,
           variant,
         })),
-        bankName: profile.bank_name,
-        bankAccount: profile.bank_account,
-        bankAccountName: profile.bank_account_name,
+        bankName: profile.bank_name || "",
+        bankAccount: profile.bank_account || "",
+        bankAccountName: profile.bank_account_name || profile.store_name || "",
       });
       const vendorPhone = (profile.whatsapp_phone || DEMO_VENDOR_PHONE).replace(/\D/g, "");
       window.open(`https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`, "_blank");
