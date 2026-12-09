@@ -185,6 +185,7 @@ export function isFreeOrderBlocked(monthOrderCount: number, credits: number): bo
 }
 
 export function buildWhatsAppOrderMessage(input: {
+  storeName?: string;
   orderNumber: string;
   customerName: string;
   customerPhone: string;
@@ -198,8 +199,13 @@ export function buildWhatsAppOrderMessage(input: {
   bankAccount: string;
   bankAccountName: string;
 }): string {
+  const storeGreeting = input.storeName
+    ? `Hello ${input.storeName}!`
+    : `Hello ${DEMO_PROFILE.store_name}!`;
+
   const lines = input.items.map(
-    (item) => `• ${item.name}${item.variant ? ` (${item.variant})` : ""} × ${item.quantity} — ${formatNaira(item.quantity * item.unitPrice)}`,
+    (item) =>
+      `• ${item.name || "Item"}${item.variant ? ` (${item.variant})` : ""} × ${item.quantity} — ${formatNaira((item.quantity || 1) * (item.unitPrice || 0))}`,
   );
 
   const isZeroFee = input.deliveryFee === 0;
@@ -209,8 +215,13 @@ export function buildWhatsAppOrderMessage(input: {
     ? `${formatNaira(input.subtotal)} (+ delivery settled separately)`
     : formatNaira(input.total);
 
+  const bankDetails =
+    input.bankName && input.bankAccount
+      ? `${input.bankName} · ${input.bankAccount}`
+      : "Bank transfer details to be confirmed";
+
   return [
-    `Hello ${DEMO_PROFILE.store_name}! I'd like to place an order.`,
+    `${storeGreeting} I'd like to place an order.`,
     `Order: ${input.orderNumber}`,
     "",
     `Name: ${input.customerName}`,
@@ -226,10 +237,10 @@ export function buildWhatsAppOrderMessage(input: {
     isZeroFee ? `Total to transfer for items: ${formatNaira(input.subtotal)}` : `Total: ${totalDisplay}`,
     "",
     "Bank transfer details:",
-    `${input.bankName} · ${input.bankAccount}`,
-    input.bankAccountName,
+    bankDetails,
+    input.bankAccountName || null,
     "",
-    "📸 Please reply to this message with your payment screenshot/receipt to confirm dispatch.",
+    "Payment proof: Please reply to this message with your payment screenshot/receipt to confirm dispatch.",
   ]
     .filter((line) => line !== null)
     .join("\n");
