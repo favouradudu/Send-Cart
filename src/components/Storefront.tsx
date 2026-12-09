@@ -507,13 +507,13 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           <div className="note-number">A little<br />note, first.</div>
           <div><p className="eyebrow">Direct from our hands</p><h2>Good style.<br /><em>Good people.</em></h2></div>
           <p className="note-copy">Your order goes straight to us — no middlemen, no fuss. Choose your items, leave the delivery to us, and we’ll confirm your order with you on WhatsApp.</p>
-          <a className="text-arrow-link" href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">
+          <a className="text-arrow-link" href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">Say hello <ArrowRight aria-hidden="true" /></a>
         </section>
 
         <footer className="store-footer">
           <a className="brand-wordmark" href="#top">
             send<span>cart</span>
-          </a>https://wa.me/${
+          </a>
           <span>Thoughtfully found. Personally sent from Lagos.</span>
           <div className="store-footer-links">
             <a href="/terms#pricing">Platform Pricing</a>
