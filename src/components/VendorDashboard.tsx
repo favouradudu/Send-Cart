@@ -14,6 +14,7 @@ import {
   EyeOff,
   Instagram,
   LogOut,
+  Mail,
   Minus,
   Package,
   Palette,
@@ -95,6 +96,7 @@ export function VendorDashboard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [awaitingEmailConfirm, setAwaitingEmailConfirm] = useState(false);
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [profile, setProfile] = useState<ShopProfile | null>(null);
   const [products, setProducts] = useState<ShopProduct[]>([]);
@@ -408,10 +410,11 @@ export function VendorDashboard() {
         const { error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: window.location.origin },
+          options: { emailRedirectTo: `${window.location.origin}/dashboard` },
         });
         if (error) throw error;
-        toast.success("Check your email to confirm your account before signing in.");
+        setAwaitingEmailConfirm(true);
+        toast.success("Verification link sent! Check your inbox.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
@@ -776,8 +779,62 @@ export function VendorDashboard() {
   };
 
   if (loading) return <main className="dashboard-loading"><span className="brand-wordmark">send<span>cart</span></span><p>Opening your little corner of the internet…</p></main>;
-
+  
   if (!userId || !profile) {
+    if (awaitingEmailConfirm) {
+      return (
+        <main className="auth-page">
+          <a href="/" className="auth-back-link"><ArrowRight className="back-arrow" /> Back to the shop</a>
+          <div className="auth-card">
+            <span className="auth-monogram" style={{ display: "grid", placeItems: "center" }}>
+              <Mail style={{ width: "20px", height: "20px" }} />
+            </span>
+            <p className="eyebrow"><span /> One last step</p>
+            <h1>Check your inbox.</h1>
+            <p className="auth-description">
+              We sent a verification link to <strong>{email.trim()}</strong>. Click the link in that email to confirm your account and open your store.
+            </p>
+
+            <Button
+              className="auth-submit"
+              asChild
+              style={{ marginTop: "12px" }}
+            >
+              <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer">
+                Open Gmail <ExternalLink style={{ marginLeft: "6px", width: "13px", height: "13px" }} />
+              </a>
+            </Button>
+
+            <Button
+              variant="outline"
+              className="social-login-button"
+              style={{ marginTop: "10px" }}
+              onClick={() => {
+                setAwaitingEmailConfirm(false);
+                setAuthMode("signin");
+              }}
+            >
+              I’ve confirmed my email · Sign in
+            </Button>
+
+            <p className="auth-switch" style={{ marginTop: "20px" }}>
+              Wrong email or didn’t get it?{" "}
+              <button
+                type="button"
+                onClick={() => setAwaitingEmailConfirm(false)}
+              >
+                Try again
+              </button>
+            </p>
+
+            <p className="auth-footnote">
+              Can't find the email? Please check your Spam or Promotions folder. It usually arrives in less than a minute.
+            </p>
+          </div>
+        </main>
+      );
+    }
+
     return (
       <main className="auth-page">
         <a href="/" className="auth-back-link"><ArrowRight className="back-arrow" /> Back to the shop</a>
@@ -796,7 +853,7 @@ export function VendorDashboard() {
         </div>
       </main>
     );
-  }
+    }
 
   const matchesOrderSearch = (order: OrderRecord) => `${order.customer_name} ${order.order_number} ${order.customer_phone}`.toLowerCase().includes(orderSearch.toLowerCase());
   const filteredOrders = orders.filter((order) => (orderFilter === "all" || order.status === orderFilter) && matchesOrderSearch(order));
