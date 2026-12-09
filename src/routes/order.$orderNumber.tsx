@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { formatNaira, getDeliveryFeeLabel } from "@/lib/shop";
+import { formatNaira, formatWhatsAppPhone, getDeliveryFeeLabel } from "@/lib/shop";
 import { Button } from "@/components/ui/button";
 
 interface TrackingData {
