@@ -16,7 +16,6 @@ import {
   Minus,
   Plus,
   Search,
-  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Store,
@@ -342,33 +341,30 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 {profile.store_name?.charAt(0)?.toUpperCase() || "S"}
               </span>
               <div className="signature-meta">
-  <span className="store-name-text">
-    {profile.store_name}
-    <span className="verified-marker" title="Seller verified">
-      <ShieldCheck />
-    </span>
-    {profile.instagram_handle && (
-      <a 
-        href={`https://instagram.com/${profile.instagram_handle}`} 
-        target="_blank" 
-        rel="noreferrer"
-        className="inline-instagram-link"
-        aria-label="Instagram profile"
-      >
-        <Instagram className="w-3.5 h-3.5 inline text-muted-foreground" />
-      </a>
-    )}
-  </span>
-  <span className="signature-location">
-  {profile.store_location?.trim() ? (
-    <>📍 {profile.store_location.trim()}</>
-  ) : (
-    <>🛡️ Verified Merchant · Nigeria</>
-  )}
-</span>           
-</div>
+                <span className="store-name-text">
+                  {profile.store_name}
+                  {profile.instagram_handle && (
+                    <a 
+                      href={`https://instagram.com/${profile.instagram_handle}`} 
+                      target="_blank" 
+                      rel="noreferrer"
+                      className="inline-instagram-link"
+                      aria-label="Instagram profile"
+                    >
+                      <Instagram className="w-3.5 h-3.5 inline text-muted-foreground" />
+                    </a>
+                  )}
+                </span>
+                <span className="signature-location">
+                  {profile.store_location?.trim() ? (
+                    <>📍 {profile.store_location.trim()}</>
+                  ) : (
+                    <>📍 Nigeria</>
+                  )}
+                </span>           
+              </div>
             </div>
-            <p className="eyebrow"><span /> Verified social commerce · Direct WhatsApp orders</p>
+            <p className="eyebrow"><span /> Direct social commerce · Direct WhatsApp orders</p>
             <h1>Good things,<br /><em>meant to be ordered.</em></h1>
             <p className="hero-description">{profile.bio}</p>
             
