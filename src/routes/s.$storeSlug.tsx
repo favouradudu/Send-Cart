@@ -6,8 +6,9 @@ export const Route = createFileRoute("/s/$storeSlug")({
     meta: [
       { title: "Shop thoughtful Lagos style — SendCart" },
       { name: "description", content: "Discover the latest pieces and place your order directly on WhatsApp with SendCart." },
-      { property: "og:title", content: "Shop thoughtful Lagos style — SendCart" },
-      { property: "og:description", content: "Discover the latest pieces and place your order directly on WhatsApp with SendCart." },
+      { title: "Order direct on WhatsApp — SendCart" },
+      { property: "og:title", content: "Order direct on WhatsApp — SendCart" },
+      
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
