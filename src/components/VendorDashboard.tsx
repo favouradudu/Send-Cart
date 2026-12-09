@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/sheet";
 import {
   creditPackPrice,
+  DEFAULT_DELIVERY_ZONES,
   formatNaira,
   freeProductLimit,
   monthlyOrderLimit,
@@ -340,10 +341,7 @@ export function VendorDashboard() {
           bank_name: "Access Bank",
           bank_account: "",
           bank_account_name: "",
-          delivery_zones: {
-            "Lagos Mainland": { fee: 2500 },
-            "Lagos Island": { fee: 3500 },
-            "Outside Lagos": { fee: 6000 },
+          delivery_zones: DEFAULT_DELIVERY_ZONES,
           },
           store_active: true,
           plan: "free" as const,
