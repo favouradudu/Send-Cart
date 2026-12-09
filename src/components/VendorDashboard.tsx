@@ -1212,7 +1212,7 @@ export function VendorDashboard() {
                       <p className="eyebrow">Legal Merchant Anchor</p>
                       <h3>Official Merchant ID</h3>
                       <p className="settings-section-desc">
-                        Your permanent SendCart registration ID. Anchors your dispute protection, transaction receipts, and WhatsApp vendor support.
+                        Your permanent SendCart registration ID. Anchors your store identity, transaction receipts, and WhatsApp vendor support.
                       </p>
                     </div>
                     <div className="merchant-id-display">
