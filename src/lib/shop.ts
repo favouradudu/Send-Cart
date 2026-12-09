@@ -36,6 +36,12 @@ export type ShopProfile = {
   order_credits: number;
   store_theme?: StoreTheme;
 };
+ 
+export const DEFAULT_DELIVERY_ZONES: Record<string, { fee: number }> = {
+  "Local Dispatch Rider (Within town)": { fee: 1000 },
+  "Motor Park Waybill (Interstate)": { fee: 2500 },
+  "Nationwide Doorstep Courier": { fee: 4500 },
+};
 
 export const DEMO_SLUG = "sendcart";
 export const DEMO_VENDOR_PHONE = "2348161323856";
