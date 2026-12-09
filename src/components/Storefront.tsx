@@ -315,7 +315,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     >
       <div className="announcement-bar">
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Thoughtful Lagos style, delivered to your door</span>
+        <span>Direct WhatsApp orders · Doorstep & park delivery</span>
       </div>
       <header className="store-header">
         <a className="brand-wordmark" href={isDemo ? "/" : `/s/${storeSlug}`} aria-label={`${profile.store_name} home`}>
@@ -359,7 +359,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       </a>
     )}
   </span>
-  <span className="signature-location">Lagos, Nigeria</span>
+  <span className="signature-location">Nigeria</span>
 </div>
             </div>
             <p className="eyebrow"><span /> Verified social commerce · Direct WhatsApp orders</p>
@@ -367,7 +367,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             <p className="hero-description">{profile.bio}</p>
             
             <div className="hero-trust-badges">
-              <span className="trust-pill">⚡ Next-Day Lagos Dispatch</span>
+              <span className="trust-pill">⚡ Fast Order Dispatch</span>
               <span className="trust-pill">🛡️ Direct Bank Transfer</span>
               <span className="trust-pill">💬 Instant WhatsApp Order</span>
             </div>
@@ -525,7 +525,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           <a className="brand-wordmark" href="#top">
             send<span>cart</span>
           </a>
-          <span>Thoughtfully found. Personally sent from Lagos.</span>
+          <span>Thoughtfully curated. Delivered directly to your door.</span>
           <div className="store-footer-links">
             <a href="/terms#pricing">Platform Pricing</a>
             <a href="mailto:favouradudu33@gmail.com">Contact Support</a>
