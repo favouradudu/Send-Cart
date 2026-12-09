@@ -604,21 +604,36 @@ export function VendorDashboard() {
       toast.error("Add your shop name, WhatsApp number and a 10-digit account number.");
       return;
     }
-    const { error } = await supabase
+
+    const payload: Record<string, any> = {
+      store_name: settings.store_name.trim(),
+      store_location: settings.store_location?.trim() || "",
+      bio: settings.bio.trim(),
+      avatar_url: settings.avatar_url.trim(),
+      whatsapp_phone: settings.whatsapp_phone.trim(),
+      instagram_handle: settings.instagram_handle.replace(/^@/, "").trim(),
+      bank_name: settings.bank_name.trim(),
+      bank_account: settings.bank_account.replace(/\D/g, ""),
+      bank_account_name: settings.bank_account_name.trim(),
+      delivery_zones: settings.delivery_zones,
+      store_theme: settings.store_theme || "editorial",
+    };
+
+    let { error } = await supabase
       .from("profiles")
-      .update({
-        store_name: settings.store_name.trim(),
-        bio: settings.bio.trim(),
-        avatar_url: settings.avatar_url.trim(),
-        whatsapp_phone: settings.whatsapp_phone.trim(),
-        instagram_handle: settings.instagram_handle.replace(/^@/, "").trim(),
-        bank_name: settings.bank_name.trim(),
-        bank_account: settings.bank_account.replace(/\D/g, ""),
-        bank_account_name: settings.bank_account_name.trim(),
-        delivery_zones: settings.delivery_zones,
-        store_theme: settings.store_theme || "editorial",
-      } as any)
+      .update(payload as any)
       .eq("id", userId);
+
+    // Graceful fallback if database column is still being migrated
+    if (error && error.message?.includes("store_location")) {
+      delete payload.store_location;
+      const retry = await supabase
+        .from("profiles")
+        .update(payload as any)
+        .eq("id", userId);
+      error = retry.error;
+    }
+
     if (error) {
       toast.error("We couldn’t save your shop settings.");
       return;
@@ -1306,6 +1321,13 @@ export function VendorDashboard() {
                         id="settings-shop-name"
                         value={settings.store_name}
                         onChange={(event) => setSettings({ ...settings, store_name: event.target.value })}
+                      />
+                      <label htmlFor="settings-store-location">Store Base / City</label>
+                      <Input
+                        id="settings-store-location"
+                        placeholder="e.g. Ozoro, Delta State or Ikeja, Lagos"
+                        value={settings.store_location || ""}
+                        onChange={(event) => setSettings({ ...settings, store_location: event.target.value })}
                       />
                       <label htmlFor="settings-bio">A little note about your shop</label>
                       <Textarea
