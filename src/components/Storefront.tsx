@@ -359,7 +359,13 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       </a>
     )}
   </span>
-  <span className="signature-location">Nigeria</span>
+  <span className="signature-location">
+  {profile.store_location?.trim() ? (
+    <>📍 {profile.store_location.trim()}</>
+  ) : (
+    <>🛡️ Verified Merchant · Nigeria</>
+  )}
+</span>           
 </div>
             </div>
             <p className="eyebrow"><span /> Verified social commerce · Direct WhatsApp orders</p>
