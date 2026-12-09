@@ -82,6 +82,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [accountCopied, setAccountCopied] = useState(false);
 
   const isDemo = storeSlug === DEMO_SLUG;
+  const availableZones = Object.keys(profile.delivery_zones || {});
+  const activeDeliveryZone = profile.delivery_zones[deliveryZone]
+    ? deliveryZone
+    : (availableZones[0] ?? "");
+  const deliveryFee = profile.delivery_zones[activeDeliveryZone]?.fee ?? 0;
+  
 
   useEffect(() => {
     let active = true;
@@ -113,6 +119,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         if (!active) return;
         setProfile(shop as unknown as ShopProfile);
         setProducts((catalog ?? []) as unknown as ShopProduct[]);
+
+       // Auto-select the vendor's primary delivery zone
+       const shopZones = shop.delivery_zones ? Object.keys(shop.delivery_zones) : [];
+       if (shopZones.length > 0) {
+       setDeliveryZone(shopZones[0]);
+    }
       } catch {
         if (active) toast.error("This shop could not be opened just now.");
       } finally {
@@ -209,7 +221,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           order_number: `SC-ORD-${crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase()}`,
           customer_name: customerName.trim(),
           customer_phone: customerPhone.trim(),
-          delivery_zone: deliveryZone,
+          delivery_zone: activeDeliveryZone,
           delivery_address: deliveryAddress.trim(),
           delivery_fee: deliveryFee,
           subtotal,
@@ -227,7 +239,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           p_vendor_id: profile.id,
           p_customer_name: customerName.trim(),
           p_customer_phone: customerPhone.trim(),
-          p_delivery_zone: deliveryZone,
+          p_delivery_zone: activeDeliveryZone,
           p_delivery_address: deliveryAddress.trim(),
           p_items: cart.map((item) => ({
             product_id: item.product.id,
