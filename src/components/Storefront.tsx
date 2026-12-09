@@ -74,7 +74,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [deliveryZone, setDeliveryZone] = useState(() => Object.keys(DEMO_PROFILE.delivery_zones)[0] ?? "Lagos Mainland");
+  const [deliveryZone, setDeliveryZone] = useState(() => Object.keys(DEMO_PROFILE.delivery_zones)[0] ?? "Local Dispatch Rider (Within town)");
   const [order, setOrder] = useState<PlacedOrder | null>(null);
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [isLoading, setIsLoading] = useState(() => storeSlug !== DEMO_SLUG);
