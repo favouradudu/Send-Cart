@@ -10,6 +10,8 @@ import {
   CircleCheck,
   Copy,
   Heart,
+  buildWhatsAppOrderMessage,
+  formatWhatsAppPhone,
   Instagram,
   Loader2,
   Menu,
@@ -265,7 +267,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         bankAccount: profile.bank_account || "",
         bankAccountName: profile.bank_account_name || profile.store_name || "",
       });
-      const vendorPhone = (profile.whatsapp_phone || DEMO_VENDOR_PHONE).replace(/\D/g, "");
+      const vendorPhone = formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE);
       window.open(`https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`, "_blank");
       toast.success("Order recorded. Opened WhatsApp to send it to the seller.");
       setCart([]);
@@ -506,13 +508,13 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           <div className="note-number">A little<br />note, first.</div>
           <div><p className="eyebrow">Direct from our hands</p><h2>Good style.<br /><em>Good people.</em></h2></div>
           <p className="note-copy">Your order goes straight to us — no middlemen, no fuss. Choose your items, leave the delivery to us, and we’ll confirm your order with you on WhatsApp.</p>
-          <a className="text-arrow-link" href={`https://wa.me/${(profile.whatsapp_phone || DEMO_VENDOR_PHONE).replace(/\D/g, "")}`} target="_blank" rel="noreferrer">Say hello <ArrowRight aria-hidden="true" /></a>
+          <a className="text-arrow-link" href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">
         </section>
 
         <footer className="store-footer">
           <a className="brand-wordmark" href="#top">
             send<span>cart</span>
-          </a>
+          </a>https://wa.me/${
           <span>Thoughtfully found. Personally sent from Lagos.</span>
           <div className="store-footer-links">
             <a href="/terms#pricing">Platform Pricing</a>
@@ -627,7 +629,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 </Button>
                 <Button variant="outline" onClick={goToOrder}>Back to the collection</Button>
                 <Button asChild>
-                  <a href={`https://wa.me/${(profile.whatsapp_phone || DEMO_VENDOR_PHONE).replace(/\D/g, "")}`} target="_blank" rel="noreferrer">
+                  <a href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">
                     Open WhatsApp <ArrowUpRight aria-hidden="true" />
                   </a>
                 </Button>
