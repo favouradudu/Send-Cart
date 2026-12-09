@@ -92,7 +92,22 @@ export function VendorDashboard() {
     setGreeting(getTimeGreeting());
   }, []);
 
-  const [authMode, setAuthMode] = useState<VendorAuthMode>("signin");
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const mode = new URLSearchParams(window.location.search).get("mode");
+      if (mode === "signup") setAuthMode("signup");
+      else if (mode === "signin") setAuthMode("signin");
+    }
+  }, []);
+
+  const [authMode, setAuthMode] = useState<VendorAuthMode>(() => {
+    if (typeof window !== "undefined") {
+      const mode = new URLSearchParams(window.location.search).get("mode");
+      if (mode === "signup") return "signup";
+    }
+    return "signin";
+  });
+  
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
