@@ -39,6 +39,22 @@ export type ShopProfile = {
 export const DEMO_SLUG = "sendcart";
 export const DEMO_VENDOR_PHONE = "2348161323856";
 
+export function formatWhatsAppPhone(phone: string): string {
+  const digits = (phone || "").replace(/\D/g, "");
+  if (!digits) return "";
+  
+  // Converts standard 11-digit Nigerian numbers (e.g. 08012345678 -> 2348012345678)
+  if (digits.startsWith("0") && digits.length === 11) {
+    return `234${digits.slice(1)}`;
+  }
+  // Converts 10-digit numbers without leading 0 (e.g. 8012345678 -> 2348012345678)
+  if (digits.length === 10 && !digits.startsWith("234")) {
+    return `234${digits}`;
+  }
+  // Already has country code (e.g. 2348012345678)
+  return digits;
+}
+
 export function getDeliveryFeeLabel(zoneName: string, fee: number): string {
   if (fee > 0) return formatNaira(fee);
   const lower = zoneName.toLowerCase();
