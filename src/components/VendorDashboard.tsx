@@ -605,8 +605,33 @@ export function VendorDashboard() {
       return;
     }
 
+    // Clean and validate store handle/slug
+    const cleanSlug = (settings.store_slug || "")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9-]/g, "-")
+      .replace(/-{2,}/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+    if (!cleanSlug || cleanSlug.length < 3) {
+      toast.error("Store handle must be at least 3 letters or numbers.");
+      return;
+    }
+
+    if (cleanSlug.length > 40) {
+      toast.error("Store handle cannot exceed 40 characters.");
+      return;
+    }
+
+    const reservedSlugs = ["admin", "dashboard", "api", "terms", "privacy", "auth", "s", "shop", "login", "signup"];
+    if (reservedSlugs.includes(cleanSlug)) {
+      toast.error(`The handle "/s/${cleanSlug}" is reserved for system use. Please choose another.`);
+      return;
+    }
+
     const payload: Record<string, any> = {
       store_name: settings.store_name.trim(),
+      store_slug: cleanSlug,
       store_location: settings.store_location?.trim() || "",
       bio: settings.bio.trim(),
       avatar_url: settings.avatar_url.trim(),
@@ -624,6 +649,18 @@ export function VendorDashboard() {
       .update(payload as any)
       .eq("id", userId);
 
+    // Duplicate slug collision check (unique constraint violation)
+    if (
+      error &&
+      (error.code === "23505" ||
+        error.message?.toLowerCase().includes("unique") ||
+        error.message?.toLowerCase().includes("duplicate") ||
+        error.message?.includes("profiles_store_slug_key"))
+    ) {
+      toast.error(`The link "/s/${cleanSlug}" is already taken by another vendor. Please choose a different handle.`);
+      return;
+    }
+
     // Graceful fallback if database column is still being migrated
     if (error && error.message?.includes("store_location")) {
       delete payload.store_location;
@@ -638,8 +675,11 @@ export function VendorDashboard() {
       toast.error("We couldn’t save your shop settings.");
       return;
     }
-    setProfile(settings);
-    toast.success("Your shop details are saved.");
+
+    const updatedProfile = { ...settings, store_slug: cleanSlug };
+    setSettings(updatedProfile);
+    setProfile(updatedProfile);
+    toast.success("Your shop details and link are saved.");
   };
 
   const copyStoreLink = async () => {
@@ -1322,6 +1362,64 @@ export function VendorDashboard() {
                         value={settings.store_name}
                         onChange={(event) => setSettings({ ...settings, store_name: event.target.value })}
                       />
+                      <label htmlFor="settings-store-slug">Store Link / Handle</label>
+                      <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                        <div style={{ position: "relative", flex: 1 }}>
+                          <span
+                            style={{
+                              position: "absolute",
+                              left: "10px",
+                              top: "50%",
+                              transform: "translateY(-50%)",
+                              fontSize: "11px",
+                              color: "var(--muted-foreground)",
+                              fontFamily: "monospace",
+                              pointerEvents: "none",
+                            }}
+                          >
+                            /s/
+                          </span>
+                          <Input
+                            id="settings-store-slug"
+                            style={{ paddingLeft: "32px", fontFamily: "monospace", fontSize: "12px" }}
+                            placeholder="e.g. daves-kicks"
+                            value={settings.store_slug || ""}
+                            onChange={(event) => {
+                              const clean = event.target.value
+                                .toLowerCase()
+                                .replace(/[^a-z0-9-]/g, "-")
+                                .replace(/-{2,}/g, "-");
+                              setSettings({ ...settings, store_slug: clean });
+                            }}
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          style={{ height: "36px", fontSize: "11px", whiteSpace: "nowrap" }}
+                          title="Generate handle from Shop Name"
+                          onClick={() => {
+                            const generated = settings.store_name
+                              .toLowerCase()
+                              .trim()
+                              .replace(/[^a-z0-9]+/g, "-")
+                              .replace(/^-+|-+$/g, "")
+                              .slice(0, 35);
+                            if (!generated) {
+                              toast.info("Type your shop name first to generate a link.");
+                              return;
+                            }
+                            setSettings({ ...settings, store_slug: generated });
+                            toast.info(`Generated handle: /s/${generated}`);
+                          }}
+                        >
+                          Auto-fill
+                        </Button>
+                      </div>
+                      <p style={{ margin: "2px 0 6px", fontSize: "10px", color: "var(--muted-foreground)" }}>
+                        Your public web link: <strong>sendcart.lovable.app/s/{settings.store_slug || "your-handle"}</strong>
+                      </p>
                       <label htmlFor="settings-store-location">Store Base / City</label>
                       <Input
                         id="settings-store-location"
