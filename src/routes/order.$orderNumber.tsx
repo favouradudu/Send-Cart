@@ -138,8 +138,8 @@ function OrderTrackingPage() {
   const { order, vendor, items } = data;
   const isZeroFee = order.delivery_fee === 0;
   const feeLabel = getDeliveryFeeLabel(order.delivery_zone, order.delivery_fee);
-  const whatsappNumber = (vendor.whatsapp_phone || "").replace(/\D/g, "");
-
+  const whatsappNumber = formatWhatsAppPhone(vendor.whatsapp_phone || "");
+  
   // Status mapping
   const normalizedStatus = (order.status || "").toLowerCase();
   const stepIndex = normalizedStatus.includes("deliver")
