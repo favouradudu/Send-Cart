@@ -299,37 +299,39 @@ export function VendorDashboard() {
             { display_name: "Plan", variable_name: "plan", value: planName },
           ],
         },
-        callback: async (response: { reference: string }) => {
-          try {
-            // Log confirmed status in database
-            await supabase
-              .from("platform_transactions" as any)
-              .update({ status: "success", notes: `Paystack transfer confirmed: ${response.reference}` })
-              .eq("reference", txnReference);
+        callback: (response: { reference: string }) => {
+          void (async () => {
+            try {
+              // Log confirmed status in database
+              await supabase
+                .from("platform_transactions" as any)
+                .update({ status: "success", notes: `Paystack transfer confirmed: ${response.reference}` })
+                .eq("reference", txnReference);
 
-            // Automatically activate plan or credits
-            if (upgradeTier === "credits") {
-              const newCredits = (profile.order_credits || 0) + 50;
-              await supabase.from("profiles").update({ order_credits: newCredits }).eq("id", userId);
-              setProfile((prev) => (prev ? { ...prev, order_credits: newCredits } : prev));
-              toast.success("50 order credits added to your store! Thank you.");
-            } else if (upgradeTier === "pro") {
-              await supabase.from("profiles").update({ plan: "pro" }).eq("id", userId);
-              setProfile((prev) => (prev ? { ...prev, plan: "pro" } : prev));
-              toast.success("Your store is upgraded to Pro Merchant! Enjoy unlimited orders.");
-            } else if (upgradeTier === "power") {
-              await supabase.from("profiles").update({ plan: "power" }).eq("id", userId);
-              setProfile((prev) => (prev ? { ...prev, plan: "power" } : prev));
-              toast.success("Your store is upgraded to Power Store!");
+              // Automatically activate plan or credits
+              if (upgradeTier === "credits") {
+                const newCredits = (profile.order_credits || 0) + 50;
+                await supabase.from("profiles").update({ order_credits: newCredits }).eq("id", userId);
+                setProfile((prev) => (prev ? { ...prev, order_credits: newCredits } : prev));
+                toast.success("50 order credits added to your store! Thank you.");
+              } else if (upgradeTier === "pro") {
+                await supabase.from("profiles").update({ plan: "pro" }).eq("id", userId);
+                setProfile((prev) => (prev ? { ...prev, plan: "pro" } : prev));
+                toast.success("Your store is upgraded to Pro Merchant! Enjoy unlimited orders.");
+              } else if (upgradeTier === "power") {
+                await supabase.from("profiles").update({ plan: "power" }).eq("id", userId);
+                setProfile((prev) => (prev ? { ...prev, plan: "power" } : prev));
+                toast.success("Your store is upgraded to Power Store!");
+              }
+
+              setUpgradeTier(null);
+            } catch (activateErr: unknown) {
+              const msg = activateErr instanceof Error ? activateErr.message : "Error activating plan";
+              toast.error(`Payment recorded (${response.reference}), but activation hit an error: ${msg}.`);
+            } finally {
+              setUpgradeBusy(false);
             }
-
-            setUpgradeTier(null);
-          } catch (activateErr: unknown) {
-            const msg = activateErr instanceof Error ? activateErr.message : "Error activating plan";
-            toast.error(`Payment recorded (${response.reference}), but activation hit an error: ${msg}.`);
-          } finally {
-            setUpgradeBusy(false);
-          }
+          })();
         },
         onClose: () => {
           setUpgradeBusy(false);
