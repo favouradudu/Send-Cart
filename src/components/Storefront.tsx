@@ -866,5 +866,6 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           <span>Our note</span>
         </Button>
       </div>
+    </div>
   );
 }
