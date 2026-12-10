@@ -812,17 +812,59 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           </SheetFooter>
         </SheetContent>
       </Sheet>
+      {/* Floating high-converting checkout pill (centered, above safe area) */}
+      {itemCount > 0 && !cartOpen && !checkoutOpen && (
+        <button
+          type="button"
+          className="mobile-view-bag-pill"
+          onClick={() => {
+            setOrder(null);
+            setCartOpen(true);
+          }}
+          aria-label={`View bag, ${itemCount} items, total ${formatNaira(subtotal)}`}
+        >
+          <span className="pill-bag-info">
+            <ShoppingBag aria-hidden="true" />
+            <span className="pill-count-badge">{itemCount}</span>
+            <span>View Bag</span>
+          </span>
+          <span className="pill-price-wrap">
+            <strong>{formatNaira(subtotal)}</strong>
+            <ArrowRight aria-hidden="true" />
+          </span>
+        </button>
+      )}
+
+      {/* Mobile bottom navigation bar: Cart centered so corners stay clear */}
       <div className="mobile-bottom-bar">
-        <Button variant="ghost" onClick={() => document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" })}>
-          <Menu />Collection
+        <Button
+          variant="ghost"
+          onClick={() => document.getElementById("collection")?.scrollIntoView({ behavior: "smooth" })}
+        >
+          <Menu aria-hidden="true" />
+          <span>Collection</span>
         </Button>
-        <Button variant="ghost" onClick={() => document.getElementById("our-note")?.scrollIntoView({ behavior: "smooth" })}>
-          <Sparkles />Our note
+
+        <Button
+          variant="ghost"
+          className="cart-center-btn"
+          onClick={() => {
+            setOrder(null);
+            setCartOpen(true);
+          }}
+        >
+          <ShoppingBag aria-hidden="true" />
+          <span>Cart</span>
+          {itemCount > 0 && <span className="cart-count-dot">{itemCount}</span>}
         </Button>
-        <Button variant="ghost" onClick={() => { setOrder(null); setCartOpen(true); }}>
-          <ShoppingBag />Cart{itemCount ? ` · ${itemCount}` : ""}
+
+        <Button
+          variant="ghost"
+          onClick={() => document.getElementById("our-note")?.scrollIntoView({ behavior: "smooth" })}
+        >
+          <Sparkles aria-hidden="true" />
+          <span>Our note</span>
         </Button>
       </div>
-    </div>
   );
 }
