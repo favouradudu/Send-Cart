@@ -70,12 +70,28 @@ const statusLabels: Record<OrderStatus, string> = {
   delivered: "Delivered",
 };
 
-const SENDCART_BILLING = {
-  bankName: "Ecobank Nigeria",
-  accountNumber: "3830083606",
-  accountName: "FAVOUR ISIOMA JOHN ADUDU",
-  supportWhatsApp: "2347014020231",
-};
+const PAYSTACK_LIVE_PUBLIC_KEY = "pk_live_8c3ccd00f010eb636a069f2b1026935e23ffc06d";
+
+function loadPaystackScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if ((window as unknown as { PaystackPop?: unknown }).PaystackPop) {
+    return Promise.resolve(true);
+  }
+  return new Promise((resolve) => {
+    const existing = document.querySelector('script[src*="paystack.co"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(true));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://js.paystack.co/v1/inline.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 function getTimeGreeting(): string {
   const hour = new Date().getHours();
@@ -127,18 +143,6 @@ export function VendorDashboard() {
   const [dispatchOrderModal, setDispatchOrderModal] = useState<OrderRecord | null>(null);
   const [dispatchRiderPhone, setDispatchRiderPhone] = useState("");
   const [dispatchWaybillNote, setDispatchWaybillNote] = useState("");
-  const [billingCopied, setBillingCopied] = useState(false);
-
-  const copyBillingAccount = async () => {
-    try {
-      await navigator.clipboard.writeText(SENDCART_BILLING.accountNumber);
-      setBillingCopied(true);
-      setTimeout(() => setBillingCopied(false), 2000);
-      toast.success("Ecobank account number copied!");
-    } catch {
-      toast.error("Couldn’t copy — please copy 3830083606 manually.");
-    }
-  };
   
   const [draftProduct, setDraftProduct] = useState({
     name: "",
@@ -229,6 +233,13 @@ export function VendorDashboard() {
     if (!userId || !profile || !upgradeTier) return;
     setUpgradeBusy(true);
     try {
+      const isLoaded = await loadPaystackScript();
+      if (!isLoaded || !(window as unknown as { PaystackPop?: { setup: (opts: unknown) => { openIframe: () => void } } }).PaystackPop) {
+        toast.error("Could not load Paystack. Please check your internet connection and try again.");
+        setUpgradeBusy(false);
+        return;
+      }
+
       const now = new Date();
       const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
       const randomSuffix = Math.floor(1000 + Math.random() * 9000);
@@ -253,48 +264,83 @@ export function VendorDashboard() {
           : upgradeTier === "pro"
             ? "Pro Merchant (Up to 50 Products · Unlimited Orders)"
             : "Power Store (Unlimited Products · Custom Domain)";
-      
-      // 1. Log a PENDING record in platform_transactions (no instant entitlement)
-      const { error: txnError } = await supabase.from("platform_transactions" as any).insert({
+
+      // 1. Log transaction in platform_transactions
+      await supabase.from("platform_transactions" as any).insert({
         vendor_id: userId,
         reference: txnReference,
         amount,
         currency: "NGN",
         plan_type: planType,
-        payment_channel: "direct_bank_transfer",
+        payment_channel: "paystack_bank_transfer",
         status: "pending",
-        notes: `Pending bank verification for ${planName}`,
+        notes: `Initiated Paystack bank transfer for ${planName}`,
       });
 
-      if (txnError) throw txnError;
+      // 2. Resolve vendor email for the Paystack receipt
+      const userEmail =
+        (await supabase.auth.getUser()).data.user?.email ||
+        `${profile.whatsapp_phone.replace(/\D/g, "") || "vendor"}@sendcart.app`;
 
-      // 2. Pre-fill WhatsApp message to SendCart Support with reference & store details
-      const whatsappMsg = [
-        `Hello SendCart Admin! I just initiated a shop upgrade payment:`,
-        ``,
-        `🏪 Store: ${profile.store_name} (${profile.store_slug || "vendor"})`,
-        `📦 Plan: ${planName}`,
-        `💰 Amount: ${formatNaira(amount)}`,
-        `🔖 Reference: ${txnReference}`,
-        ``,
-        `💳 Transferred to: ${SENDCART_BILLING.bankName}`,
-        `Account: ${SENDCART_BILLING.accountNumber} (${SENDCART_BILLING.accountName})`,
-        ``,
-        `📸 Attached is my payment transfer receipt/screenshot. Kindly verify and activate my plan. Thank you!`,
-      ].join("\n");
+      // 3. Launch Paystack Inline restricted exclusively to Bank Transfer
+      const paystack = (window as unknown as { PaystackPop: { setup: (opts: unknown) => { openIframe: () => void } } }).PaystackPop.setup({
+        key: PAYSTACK_LIVE_PUBLIC_KEY,
+        email: userEmail,
+        amount: amount * 100, // amount in Kobo
+        currency: "NGN",
+        channels: ["bank_transfer"],
+        ref: txnReference,
+        metadata: {
+          vendor_id: userId,
+          plan_type: planType,
+          store_name: profile.store_name,
+          custom_fields: [
+            { display_name: "Store Name", variable_name: "store_name", value: profile.store_name },
+            { display_name: "Plan", variable_name: "plan", value: planName },
+          ],
+        },
+        callback: async (response: { reference: string }) => {
+          try {
+            // Log confirmed status in database
+            await supabase
+              .from("platform_transactions" as any)
+              .update({ status: "success", notes: `Paystack transfer confirmed: ${response.reference}` })
+              .eq("reference", txnReference);
 
-      // 3. Open WhatsApp to SendCart Admin
-      window.open(
-        `https://wa.me/${SENDCART_BILLING.supportWhatsApp}?text=${encodeURIComponent(whatsappMsg)}`,
-        "_blank"
-      );
+            // Automatically activate plan or credits
+            if (upgradeTier === "credits") {
+              const newCredits = (profile.order_credits || 0) + 50;
+              await supabase.from("profiles").update({ order_credits: newCredits }).eq("id", userId);
+              setProfile((prev) => (prev ? { ...prev, order_credits: newCredits } : prev));
+              toast.success("50 order credits added to your store! Thank you.");
+            } else if (upgradeTier === "pro") {
+              await supabase.from("profiles").update({ plan: "pro" }).eq("id", userId);
+              setProfile((prev) => (prev ? { ...prev, plan: "pro" } : prev));
+              toast.success("Your store is upgraded to Pro Merchant! Enjoy unlimited orders.");
+            } else if (upgradeTier === "power") {
+              await supabase.from("profiles").update({ plan: "power" }).eq("id", userId);
+              setProfile((prev) => (prev ? { ...prev, plan: "power" } : prev));
+              toast.success("Your store is upgraded to Power Store!");
+            }
 
-      toast.success(`Upgrade request logged (${txnReference}). Send your receipt on WhatsApp to activate!`);
-      setUpgradeTier(null);
+            setUpgradeTier(null);
+          } catch (activateErr: unknown) {
+            const msg = activateErr instanceof Error ? activateErr.message : "Error activating plan";
+            toast.error(`Payment recorded (${response.reference}), but activation hit an error: ${msg}.`);
+          } finally {
+            setUpgradeBusy(false);
+          }
+        },
+        onClose: () => {
+          setUpgradeBusy(false);
+          toast.info("Payment window closed. You can retry whenever you are ready.");
+        },
+      });
+
+      paystack.openIframe();
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Upgrade request failed";
-      toast.error(`Could not log upgrade: ${message}`);
-    } finally {
+      const message = err instanceof Error ? err.message : "Payment initialization failed";
+      toast.error(`Could not start payment: ${message}`);
       setUpgradeBusy(false);
     }
   };
@@ -1893,7 +1939,7 @@ export function VendorDashboard() {
       <Sheet open={Boolean(upgradeTier)} onOpenChange={(open) => !open && setUpgradeTier(null)}>
         <SheetContent side="right" className="order-details-sheet">
           <SheetHeader className="order-details-header">
-            <p className="eyebrow">Shop upgrade · Direct transfer</p>
+            <p className="eyebrow">Shop upgrade · Automated bank transfer</p>
             <SheetTitle>
               {upgradeTier === "credits"
                 ? "Booster Pack (+50 Credits)"
@@ -1902,7 +1948,7 @@ export function VendorDashboard() {
                   : "Power Store Plan"}
             </SheetTitle>
             <SheetDescription>
-              Transfer directly to SendCart and send your payment screenshot to activate.
+              Pay via automated bank transfer. Your plan activates immediately upon confirmation.
             </SheetDescription>
           </SheetHeader>
 
@@ -1934,46 +1980,20 @@ export function VendorDashboard() {
                 </p>
               </div>
 
-              {/* SendCart Official Bank Account Details */}
-              <div className="order-details-card" style={{ marginTop: "12px" }}>
-                <h4>SendCart Official Bank Details</h4>
-                <div style={{ display: "grid", gap: "8px", fontSize: "13px", marginTop: "8px" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--muted-foreground)" }}>Bank:</span>
-                    <strong>{SENDCART_BILLING.bankName}</strong>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span style={{ color: "var(--muted-foreground)" }}>Account Number:</span>
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                      <strong style={{ fontFamily: "monospace", fontSize: "15px" }}>
-                        {SENDCART_BILLING.accountNumber}
-                      </strong>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        style={{ height: "26px", padding: "0 8px", fontSize: "11px" }}
-                        onClick={() => void copyBillingAccount()}
-                      >
-                        {billingCopied ? <Check style={{ width: 12, height: 12 }} /> : <Copy style={{ width: 12, height: 12 }} />}
-                        <span style={{ marginLeft: "4px" }}>{billingCopied ? "Copied" : "Copy"}</span>
-                      </Button>
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ color: "var(--muted-foreground)" }}>Account Name:</span>
-                    <strong>{SENDCART_BILLING.accountName}</strong>
-                  </div>
+              {/* Paystack Automated Transfer Information Card */}
+              <div className="order-details-card" style={{ marginTop: "12px", border: "1px solid var(--border)" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+                  <Banknote style={{ width: 18, height: 18, color: "var(--primary)" }} />
+                  <h4 style={{ margin: 0, fontSize: "14px" }}>Instant Bank Transfer</h4>
                 </div>
-              </div>
-
-              {/* Payment Proof Prompt */}
-              <div className="payment-screenshot-notice" style={{ marginTop: "12px" }}>
-                <Camera aria-hidden="true" />
-                <div>
-                  <strong>Payment confirmation required:</strong>
-                  <span>Transfer the exact amount above and reply on WhatsApp with your payment receipt or screenshot to activate your store.</span>
-                </div>
+                <p style={{ margin: 0, fontSize: "13px", color: "var(--muted-foreground)", lineHeight: "1.5" }}>
+                  When you tap below, a secure <strong>Paystack</strong> payment window opens with a dedicated SendCart bank account.
+                </p>
+                <ul style={{ margin: "10px 0 0", paddingLeft: "18px", fontSize: "12px", color: "var(--muted-foreground)", display: "grid", gap: "4px" }}>
+                  <li>Transfer from OPay, Kuda, PalmPay, GTBank, or any banking app.</li>
+                  <li>Account beneficiary displays <strong>SendCart</strong>.</li>
+                  <li>Your plan or credits activate automatically in seconds.</li>
+                </ul>
               </div>
 
               <div style={{ display: "grid", gap: "8px", marginTop: "1.5rem" }}>
@@ -1982,8 +2002,8 @@ export function VendorDashboard() {
                   onClick={() => void handleUpgradeConfirm()}
                 >
                   {upgradeBusy
-                    ? "Logging request…"
-                    : `I Have Transferred ${formatNaira(upgradeTier === "credits" ? creditPackPrice : upgradeTier === "pro" ? proMonthlyPrice : powerMonthlyPrice)} — Send Receipt`}
+                    ? "Connecting Paystack…"
+                    : `Transfer ${formatNaira(upgradeTier === "credits" ? creditPackPrice : upgradeTier === "pro" ? proMonthlyPrice : powerMonthlyPrice)} with Bank App`}
                   <ArrowUpRight style={{ width: 16, height: 16, marginLeft: 6 }} />
                 </Button>
                 <Button
@@ -1996,7 +2016,7 @@ export function VendorDashboard() {
               </div>
 
               <small style={{ display: "block", textAlign: "center", color: "var(--muted-foreground)", fontSize: "11px", marginTop: "10px" }}>
-                Upgrades are verified by SendCart Admin and activated promptly upon receiving proof.
+                🔒 Secured by Paystack · 100% automated confirmation
               </small>
             </div>
           )}
