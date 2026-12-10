@@ -100,6 +100,58 @@ function getTimeGreeting(): string {
   return "Good evening";
 }
 
+function compressImage(file: File, maxDimension = 1400, quality = 0.82): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      let { width, height } = img;
+
+      if (width > maxDimension || height > maxDimension) {
+        if (width > height) {
+          height = Math.round((height * maxDimension) / width);
+          width = maxDimension;
+        } else {
+          width = Math.round((width * maxDimension) / height);
+          height = maxDimension;
+        }
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Could not initialize image processor"));
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            resolve(blob);
+          } else {
+            reject(new Error("Could not compress photo"));
+          }
+        },
+        "image/jpeg",
+        quality,
+      );
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Could not decode image"));
+    };
+
+    img.src = objectUrl;
+  });
+}
+
 export function VendorDashboard() {
   const [userId, setUserId] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string>("Good day");
@@ -184,7 +236,7 @@ export function VendorDashboard() {
     setLoadingItems(false);
   };
 
-    const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -193,8 +245,9 @@ export function VendorDashboard() {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Photo is too large. Please select a photo under 5MB.");
+    // Allow up to 25MB raw camera photos (compressed locally before upload)
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("Photo is too large. Please select a photo under 25MB.");
       return;
     }
 
@@ -205,13 +258,15 @@ export function VendorDashboard() {
 
     setUploadingImage(true);
     try {
-      const fileExt = file.name.split(".").pop()?.toLowerCase() || "jpg";
-      const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${fileExt}`;
+      // Compress and resize on device: drops 5MB+ photos to ~200KB in milliseconds
+      const compressedBlob = await compressImage(file, 1400, 0.82);
+      const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
 
       const { error: uploadError } = await supabase.storage
         .from("store-media")
-        .upload(filePath, file, {
-          cacheControl: "3600",
+        .upload(filePath, compressedBlob, {
+          contentType: "image/jpeg",
+          cacheControl: "31536000",
           upsert: true,
         });
 
@@ -227,7 +282,7 @@ export function VendorDashboard() {
       setUploadingImage(false);
       if (event.target) event.target.value = "";
     }
-  };
+  };  
 
   const handleUpgradeConfirm = async () => {
     if (!userId || !profile || !upgradeTier) return;
@@ -1100,11 +1155,12 @@ export function VendorDashboard() {
                    variant="outline"
                    size="sm"
                    className="photo-upload-btn"
-                  disabled={uploadingImage}
-                  onClick={() => document.getElementById("product-file-input")?.click()}
+                   disabled={uploadingImage}
+                   onClick={() => document.getElementById("product-file-input")?.click()}
                 >
-                  <Upload /> {uploadingImage ? "Uploading from phone/device…" : "Upload photo"}
-                </Button>
+                   <Upload /> {uploadingImage ? "Optimizing & uploading…" : "Upload photo"}
+                 </Button>
+        
                 <span className="photo upoad-or">or paste an image link:</span>
               </div>
                  <Input
