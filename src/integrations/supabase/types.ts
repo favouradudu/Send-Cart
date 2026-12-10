@@ -310,6 +310,7 @@ export type Database = {
           order_credits: number
           plan: string
           store_active: boolean
+          store_location: string | null
           store_name: string
           store_slug: string
           store_theme: string | null
@@ -331,6 +332,7 @@ export type Database = {
           order_credits?: number
           plan?: string
           store_active?: boolean
+          store_location?: string | null
           store_name?: string
           store_slug: string
           store_theme?: string | null
@@ -351,6 +353,7 @@ export type Database = {
           order_credits?: number
           plan?: string
           store_active?: boolean
+          store_location?: string | null
           store_name?: string
           store_slug?: string
           store_theme?: string | null
