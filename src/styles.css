@@ -208,6 +208,7 @@
 .store-footer>span,.store-footer>a:last-child { color:var(--muted-foreground);font-size:9px; }
 .store-footer>a:last-child { display:flex;align-items:center;gap:5px;text-decoration:none; }
 .store-footer>a:last-child svg { width:12px;height:12px; }
+.mobile-bottom-bar,
 .mobile-view-bag-pill { display: none; }
 .store-cart-sheet,.store-checkout-sheet { inset-inline:0!important;max-width:620px;margin-inline:auto;height:min(88vh,820px);max-height:88vh;overflow-y:auto;border:1px solid var(--border);padding:29px clamp(21px,5vw,40px) 28px; }
 .cart-sheet-heading { position:relative;gap:7px;text-align:left; }
