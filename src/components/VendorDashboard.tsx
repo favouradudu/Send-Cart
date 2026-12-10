@@ -724,7 +724,7 @@ export function VendorDashboard() {
 
     // Graceful fallback if database column is still being migrated
     if (error && error.message?.includes("store_location")) {
-      delete payload.store_location;
+      delete payload["store_location"];
       const retry = await supabase
         .from("profiles")
         .update(payload as any)
