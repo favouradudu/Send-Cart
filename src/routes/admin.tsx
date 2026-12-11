@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SendCartLogo } from "@/components/SendCartLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ShieldAlert,
@@ -446,18 +447,13 @@ function AdminOfficeRoute() {
       {/* Top God-Eye Nav */}
       <header className="border-b border-stone-800/80 bg-stone-900/60 backdrop-blur sticky top-0 z-40 px-6 py-3.5 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold tracking-tight text-stone-100">SendCart God-Eye</span>
-              <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                ACTIVE
-              </span>
-            </div>
-            <p className="text-[11px] text-stone-400">Omniscient Platform Command & Audit</p>
-          </div>
+          <a href="/admin" className="no-underline">
+            <SendCartLogo size="md" variant="dark" />
+          </a>
+          <span className="rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+            GOD-EYE ACTIVE
+          </span>
+        </div>
         </div>
 
         <div className="flex items-center gap-3">
