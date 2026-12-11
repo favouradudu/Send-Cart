@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SendCartLogo } from "@/components/SendCartLogo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { 
   ArrowLeft, 
@@ -112,7 +113,9 @@ function OrderTrackingPage() {
     return (
       <main className="order-tracking-shell">
         <div className="order-tracking-card loading-card">
-          <p className="eyebrow">SendCart</p>
+          <div style={{ marginBottom: "12px" }}>
+           <SendCartLogo size="sm" variant="light" />
+          </div>
           <h2>Looking up order {orderNumber}…</h2>
           <p className="tracking-subtext">Fetching latest status from the seller.</p>
         </div>
