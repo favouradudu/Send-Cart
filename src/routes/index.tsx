@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SendCartLogo } from "@/components/SendCartLogo";
+import { FeedbackModal } from "@/components/FeedbackModal";
 import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Smartphone, Store } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -101,6 +103,13 @@ function LandingPage() {
         </div>
       </main>
 
+function LandingPage() {
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+
+  return (
+    <div className="landing-page">
+      {/* ... top nav & hero remain unchanged ... */}
+
       {/* Footer */}
       <footer className="landing-footer">
         <div className="landing-footer-brand" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -110,9 +119,22 @@ function LandingPage() {
         <div className="landing-footer-links">
           <Link to="/terms">Terms of Service</Link>
           <Link to="/privacy">Privacy Policy</Link>
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            className="landing-footer-btn"
+          >
+            Feedback
+          </button>
           <Link to="/dashboard">Merchant Sign In</Link>
         </div>
       </footer>
+
+      <FeedbackModal
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+      />
     </div>
   );
-}
+      }
+      
