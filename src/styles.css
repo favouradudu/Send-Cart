@@ -2208,3 +2208,34 @@
     padding: 8px 14px;
   }
 }
+
+.dashboard-footer-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.dashboard-footer-btn:hover {
+  color: var(--foreground);
+}
+
+.landing-footer-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.landing-footer-btn:hover {
+  color: var(--foreground);
+}
