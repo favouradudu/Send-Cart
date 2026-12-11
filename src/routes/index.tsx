@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SendCartLogo } from "@/components/SendCartLogo";
 import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Smartphone, Store } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -21,7 +22,9 @@ function LandingPage() {
       {/* Top Navigation */}
       <header className="landing-nav">
         <div className="landing-brand">
-          <span className="landing-logo">SendCart</span>
+          <Link to="/" style={{ textDecoration: "none" }}>
+            <SendCartLogo size="md" variant="light" />
+          </Link>
         </div>
         <div className="landing-nav-actions">
           <Link to="/s/$storeSlug" params={{ storeSlug: "sendcart" }} className="landing-nav-link">
@@ -100,8 +103,9 @@ function LandingPage() {
 
       {/* Footer */}
       <footer className="landing-footer">
-        <div className="landing-footer-brand">
-          <strong>SendCart</strong> · The independent social commerce tool
+        <div className="landing-footer-brand" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <SendCartLogo size="sm" variant="light" />
+          <span>· The independent social commerce tool</span>
         </div>
         <div className="landing-footer-links">
           <Link to="/terms">Terms of Service</Link>
