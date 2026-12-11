@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SendCartLogo } from "@/components/SendCartLogo";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
@@ -896,7 +897,12 @@ export function VendorDashboard() {
     setNewZoneFee("");
   };
 
-  if (loading) return <main className="dashboard-loading"><span className="brand-wordmark">send<span>cart</span></span><p>Opening your little corner of the internet…</p></main>;
+  if (loading) return (
+    <main className="dashboard-loading">
+      <SendCartLogo size="lg" variant="light" />
+      <p style={{ marginTop: "16px" }}>Opening your little corner of the internet…</p>
+    </main>
+  );
   
   if (!userId || !profile) {
     if (awaitingEmailConfirm) {
@@ -1034,7 +1040,9 @@ export function VendorDashboard() {
   return (
     <main className="dashboard-page">
       <header className="dashboard-topbar">
-        <a className="brand-wordmark" href="/">send<span>cart</span></a>
+        <a href="/" style={{ textDecoration: "none" }}>
+    <SendCartLogo size="md" variant="light" />
+        </a>
         <span className="dashboard-store-label"><Store /> {profile.store_name}<span className="dashboard-status"><BadgeCheck /> Shop is open</span></span>
         <div className="dashboard-top-actions">
           {isAdminUser && (
