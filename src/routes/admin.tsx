@@ -454,7 +454,6 @@ function AdminOfficeRoute() {
             GOD-EYE ACTIVE
           </span>
         </div>
-        </div>
 
         <div className="flex items-center gap-3">
           {/* Notification Bell */}
