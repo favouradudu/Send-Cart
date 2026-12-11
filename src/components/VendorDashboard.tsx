@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { SendCartLogo } from "@/components/SendCartLogo";
+import { FeedbackModal } from "@/components/FeedbackModal";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
@@ -156,6 +157,7 @@ function compressImage(file: File, maxDimension = 1400, quality = 0.82): Promise
 export function VendorDashboard() {
   const [userId, setUserId] = useState<string | null>(null);
   const [greeting, setGreeting] = useState<string>("Good day");
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   useEffect(() => {
     setGreeting(getTimeGreeting());
@@ -1848,6 +1850,13 @@ export function VendorDashboard() {
         <span>SendCart · Direct orders. Direct payments. Always yours.</span>
         <div className="dashboard-footer-links">
           <a href="/terms#pricing">Platform Pricing</a>
+          <button
+            type="button"
+            onClick={() => setFeedbackOpen(true)}
+            className="dashboard-footer-btn"
+          >
+            Share Feedback
+          </button>
           <a href="mailto:favouradudu33@gmail.com">Contact Support</a>
           <a href="/terms">Terms of Service</a>
           <a href="/privacy">Privacy Policy</a>
