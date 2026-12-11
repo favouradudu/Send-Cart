@@ -318,8 +318,8 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         <span>Direct WhatsApp orders · Doorstep & park delivery</span>
       </div>
       <header className="store-header">
-        <a className="brand-wordmark" href={isDemo ? "/" : `/s/${storeSlug}`} aria-label={`${profile.store_name} home`}>
-          send<span>cart</span>
+        <a href={isDemo ? "/" : `/s/${storeSlug}`} aria-label={`${profile.store_name} home`} style={{ textDecoration: "none" }}>
+          <SendCartLogo size="md" variant="light" />
         </a>
         <nav className="store-header-nav" aria-label="Store">
           <a href="#collection">Shop the collection</a>
