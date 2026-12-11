@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SendCartLogo } from "@/components/SendCartLogo";
 import { ArrowLeft, Mail } from "lucide-react";
 
 export const Route = createFileRoute("/privacy")({
@@ -19,8 +20,8 @@ function PrivacyPage() {
   return (
     <div className="legal-page min-h-screen bg-background text-foreground">
       <header className="legal-header">
-        <Link to="/" className="brand-wordmark">
-          send<span>cart</span>
+        <Link to="/" style={{ textDecoration: "none" }}>
+          <SendCartLogo size="md" variant="light" />
         </Link>
         <Link to="/" className="legal-back-link">
           <ArrowLeft className="h-3.5 w-3.5" /> Back to home
