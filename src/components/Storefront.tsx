@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SendCartLogo } from "@/components/SendCartLogo";
 import {
   ArrowDownRight,
   ArrowLeft,
@@ -524,8 +525,8 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         </section>
 
         <footer className="store-footer">
-          <a className="brand-wordmark" href="#top">
-            send<span>cart</span>
+          <a href="#top" style={{ textDecoration: "none" }}>
+           <SendCartLogo size="md" variant="light" />
           </a>
           <span>Thoughtfully curated. Delivered directly to your door.</span>
           <div className="store-footer-links">
