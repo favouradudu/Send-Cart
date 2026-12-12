@@ -214,7 +214,7 @@ export function VendorDashboard() {
   const [productFilter, setProductFilter] = useState<"all" | "active" | "archived">("all");
   const [newZone, setNewZone] = useState("");
   const [newZoneFee, setNewZoneFee] = useState("");
-  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadStep, setUploadStep] = useState<string | null>(null);
   const [upgradeTier, setUpgradeTier] = useState<"credits" | "pro" | "power" | null>(null);
   const [upgradeBusy, setUpgradeBusy] = useState(false);
 
@@ -249,7 +249,7 @@ export function VendorDashboard() {
       return;
     }
 
-    // Allow up to 25MB raw camera photos (compressed locally before upload)
+    // Allow up to 25MB raw camera photos
     if (file.size > 25 * 1024 * 1024) {
       toast.error("Photo is too large. Please select a photo under 25MB.");
       return;
@@ -260,10 +260,14 @@ export function VendorDashboard() {
       return;
     }
 
-    setUploadingImage(true);
+    setUploadStep("Shrinking photo on phone…");
     try {
-      // Compress and resize on device: drops 5MB+ photos to ~200KB in milliseconds
+      // Step 1: Client-side compression & resize (drops 5MB+ to ~180KB in ~300ms)
       const compressedBlob = await compressImage(file, 1400, 0.82);
+
+      // Step 2: Inform vendor that sending has started
+      setUploadStep("Saving to your shop (almost done)…");
+
       const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
 
       const { error: uploadError } = await supabase.storage
@@ -283,11 +287,11 @@ export function VendorDashboard() {
       const message = err instanceof Error ? err.message : "Upload failed";
       toast.error(`Could not upload photo: ${message}`);
     } finally {
-      setUploadingImage(false);
+      setUploadStep(null);
       if (event.target) event.target.value = "";
     }
-  };  
-
+  };
+  
   const handleUpgradeConfirm = async () => {
     if (!userId || !profile || !upgradeTier) return;
     setUpgradeBusy(true);
@@ -1158,23 +1162,23 @@ export function VendorDashboard() {
                 <label htmlFor="product-image">Product photo</label>
                <div className="photo-upload-row">
                  <input
-                   type="file"
-                   id="product-file-input"
-                   accept="image/*"
-                   className="hidden"
-                   disabled={uploadingImage}
-                   onChange={(event) => void handlePhotoUpload(event)}
-                 />
-                 <Button
-                   type="button"
-                   variant="outline"
-                   size="sm"
-                   className="photo-upload-btn"
-                   disabled={uploadingImage}
-                   onClick={() => document.getElementById("product-file-input")?.click()}
+                  type="file"
+                  id="product-file-input"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={Boolean(uploadStep)}
+                  onChange={(event) => void handlePhotoUpload(event)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="photo-upload-btn"
+                  disabled={Boolean(uploadStep)}
+                  onClick={() => document.getElementById("product-file-input")?.click()}
                 >
-                   <Upload /> {uploadingImage ? "Optimizing & uploading…" : "Upload photo"}
-                 </Button>
+                  <Upload size={16} /> {uploadStep || "Upload photo"}
+                </Button>
         
                 <span className="photo upoad-or">or paste an image link:</span>
               </div>
