@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { SendCartLogo } from "@/components/SendCartLogo";
 import { FeedbackModal } from "@/components/FeedbackModal";
+import { verifyPaystackUpgrade } from "@/lib/paystack.functions";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
@@ -360,32 +361,36 @@ export function VendorDashboard() {
         callback: (response: { reference: string }) => {
           void (async () => {
             try {
-              // Log confirmed status in database
-              await supabase
-                .from("platform_transactions" as any)
-                .update({ status: "success", notes: `Paystack transfer confirmed: ${response.reference}` })
-                .eq("reference", txnReference);
+              toast.loading("Verifying bank transfer with Paystack...", { id: "paystack-verify" });
 
-              // Automatically activate plan or credits
+              // Server-to-server verification and database activation
+              await verifyPaystackUpgrade({
+                data: {
+                  reference: response.reference,
+                  tier: upgradeTier,
+                },
+              });
+
+              toast.dismiss("paystack-verify");
+
+              // Sync local state upon confirmed server response
               if (upgradeTier === "credits") {
                 const newCredits = (profile.order_credits || 0) + 50;
-                await supabase.from("profiles").update({ order_credits: newCredits }).eq("id", userId);
                 setProfile((prev) => (prev ? { ...prev, order_credits: newCredits } : prev));
                 toast.success("50 order credits added to your store! Thank you.");
               } else if (upgradeTier === "pro") {
-                await supabase.from("profiles").update({ plan: "pro" }).eq("id", userId);
                 setProfile((prev) => (prev ? { ...prev, plan: "pro" } : prev));
                 toast.success("Your store is upgraded to Pro Merchant! Enjoy unlimited orders.");
               } else if (upgradeTier === "power") {
-                await supabase.from("profiles").update({ plan: "power" }).eq("id", userId);
                 setProfile((prev) => (prev ? { ...prev, plan: "power" } : prev));
                 toast.success("Your store is upgraded to Power Store!");
               }
 
               setUpgradeTier(null);
-            } catch (activateErr: unknown) {
-              const msg = activateErr instanceof Error ? activateErr.message : "Error activating plan";
-              toast.error(`Payment recorded (${response.reference}), but activation hit an error: ${msg}.`);
+            } catch (verifyErr: unknown) {
+              toast.dismiss("paystack-verify");
+              const msg = verifyErr instanceof Error ? verifyErr.message : "Verification failed";
+              toast.error(`Payment verification error: ${msg}. Please contact support if your account was debited.`);
             } finally {
               setUpgradeBusy(false);
             }
