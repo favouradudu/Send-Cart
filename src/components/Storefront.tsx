@@ -462,7 +462,9 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                         alt={product.name}
                         width={1024}
                         height={1280}
-                        loading={index > 1 ? "lazy" : undefined}
+                        loading={index > 1 ? "lazy" : "eager"}
+                        decoding="async"
+                        fetchPriority={index === 0 ? "high" : "auto"}
                       />
                       {product.compare_at_price && <span className="photo-tag">On sale</span>}
                       <span className="quick-add">
