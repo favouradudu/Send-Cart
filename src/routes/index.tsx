@@ -19,6 +19,8 @@ export const Route = createFileRoute("/")({
 });
 
 function LandingPage() {
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+
   return (
     <div className="landing-page">
       {/* Top Navigation */}
@@ -103,13 +105,6 @@ function LandingPage() {
         </div>
       </main>
 
-function LandingPage() {
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
-
-  return (
-    <div className="landing-page">
-      {/* ... top nav & hero remain unchanged ... */}
-
       {/* Footer */}
       <footer className="landing-footer">
         <div className="landing-footer-brand" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -137,4 +132,3 @@ function LandingPage() {
     </div>
   );
       }
-      
