@@ -2097,6 +2097,12 @@ export function VendorDashboard() {
           )}
         </SheetContent>
       </Sheet>
+      <FeedbackModal
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+        defaultSenderName={profile?.store_name || ""}
+        defaultSenderContact={profile?.whatsapp_phone || ""}
+      />
     </main>
   );
 }
