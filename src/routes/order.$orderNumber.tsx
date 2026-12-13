@@ -161,7 +161,7 @@ function OrderTrackingPage() {
   ];
 
   return (
-    <main className="order-tracking-shell" data-theme={vendor.store_theme || "editorial"}>
+    <main className="order-tracking-shell" data-theme={vendor.store_theme || "modern"}>
       <div className="order-tracking-container">
         <nav className="tracking-top-nav">
           {vendor.store_slug ? (
