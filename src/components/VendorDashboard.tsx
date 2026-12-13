@@ -105,7 +105,11 @@ function getTimeGreeting(): string {
   return "Good evening";
 }
 
-function compressImage(file: File, maxDimension = 1400, quality = 0.82): Promise<Blob> {
+function compressImage(
+  file: File,
+  maxDimension = 1400,
+  quality = 0.80,
+): Promise<{ blob: Blob; ext: string; mimeType: string }> {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const img = new Image();
@@ -135,15 +139,26 @@ function compressImage(file: File, maxDimension = 1400, quality = 0.82): Promise
 
       ctx.drawImage(img, 0, 0, width, height);
 
+      // Try modern WebP first (supported by all modern iOS Safari & Android Chrome), fallback to JPEG
       canvas.toBlob(
-        (blob) => {
-          if (blob) {
-            resolve(blob);
+        (webpBlob) => {
+          if (webpBlob && webpBlob.type === "image/webp") {
+            resolve({ blob: webpBlob, ext: "webp", mimeType: "image/webp" });
           } else {
-            reject(new Error("Could not compress photo"));
+            canvas.toBlob(
+              (jpegBlob) => {
+                if (jpegBlob) {
+                  resolve({ blob: jpegBlob, ext: "jpg", mimeType: "image/jpeg" });
+                } else {
+                  reject(new Error("Could not compress photo"));
+                }
+              },
+              "image/jpeg",
+              quality,
+            );
           }
         },
-        "image/jpeg",
+        "image/webp",
         quality,
       );
     };
@@ -155,7 +170,7 @@ function compressImage(file: File, maxDimension = 1400, quality = 0.82): Promise
 
     img.src = objectUrl;
   });
-}
+              }
 
 export function VendorDashboard() {
   const [userId, setUserId] = useState<string | null>(null);
@@ -264,18 +279,18 @@ export function VendorDashboard() {
 
     setUploadStep("Shrinking photo on phone…");
     try {
-      // Step 1: Client-side compression & resize (drops 5MB+ to ~180KB in ~300ms)
-      const compressedBlob = await compressImage(file, 1400, 0.82);
+      // Step 1: Client-side compression & WebP conversion (drops 5MB+ to ~120-180KB in ~300ms)
+      const { blob: compressedBlob, ext, mimeType } = await compressImage(file, 1400, 0.80);
 
       // Step 2: Inform vendor that sending has started
       setUploadStep("Saving to your shop (almost done)…");
 
-      const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`;
+      const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from("store-media")
         .upload(filePath, compressedBlob, {
-          contentType: "image/jpeg",
+          contentType: mimeType,
           cacheControl: "31536000",
           upsert: true,
         });
