@@ -1769,21 +1769,21 @@ export function VendorDashboard() {
                           type="button"
                           className="quick-chip"
                           onClick={() => {
-                            setNewZone("Mainland Central (Ikeja, Yaba, Surulere)");
-                            setNewZoneFee("2500");
+                            setNewZone("Within City / Local Dispatch");
+                            setNewZoneFee("2000");
                           }}
                         >
-                          + Mainland Central · ₦2,500
+                          + Within City · ₦2,000
                         </button>
                         <button
                           type="button"
                           className="quick-chip"
                           onClick={() => {
-                            setNewZone("Island Central (Ikoyi, VI, Lekki Phase 1)");
-                            setNewZoneFee("3500");
+                            setNewZone("Interstate Waybill / Courier");
+                            setNewZoneFee("4500");
                           }}
                         >
-                          + Island Central · ₦3,500
+                          + Interstate · ₦4,500
                         </button>
                       </div>
                         
