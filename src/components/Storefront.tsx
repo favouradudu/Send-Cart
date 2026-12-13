@@ -770,7 +770,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             <label htmlFor="delivery-address">Street address & nearest landmark</label>
             <Textarea
               id="delivery-address"
-              placeholder="e.g. 14 Adeola Odeku St, beside Zenith Bank, Victoria Island"
+              placeholder="e.g. 14 Market Road, beside First Bank, or street address with nearest landmark"
               autoComplete="street-address"
               rows={2}
               value={deliveryAddress}
