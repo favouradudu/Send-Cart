@@ -77,6 +77,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryZone, setDeliveryZone] = useState(() => Object.keys(DEMO_PROFILE.delivery_zones)[0] ?? "Local Dispatch Rider (Within town)");
   const [order, setOrder] = useState<PlacedOrder | null>(null);
+  const [whatsAppUrl, setWhatsAppUrl] = useState<string>("");
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [isLoading, setIsLoading] = useState(() => storeSlug !== DEMO_SLUG);
   const [accountCopied, setAccountCopied] = useState(false);
@@ -284,7 +285,9 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         bankAccountName: profile.bank_account_name || profile.store_name || "",
       });
       const vendorPhone = formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE);
-      window.open(`https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`, "_blank");
+      const targetUrl = `https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`;
+      setWhatsAppUrl(targetUrl);
+      window.open(targetUrl, "_blank");
       toast.success("Order recorded. Opened WhatsApp to send it to the seller.");
       setCart([]);
     } catch (err: unknown) {
@@ -651,7 +654,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 </Button>
                 <Button variant="outline" onClick={goToOrder}>Back to the collection</Button>
                 <Button asChild>
-                  <a href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">
+                  <a href={whatsAppUrl || `https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">
                     Open WhatsApp <ArrowUpRight aria-hidden="true" />
                   </a>
                 </Button>
