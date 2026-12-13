@@ -184,9 +184,15 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
 
   const handleCardAdd = (product: ShopProduct) => {
     if (product.stock < 1) return;
-    if (product.variants.length > 1) {
+    const selected = selectedVariants[product.id];
+    
+    // If buyer already tapped a variant pill (e.g. M) on the card, add directly to cart!
+    if (selected) {
+      addToCart(product, selected);
+    } else if (product.variants.length > 1) {
+      // Only open the sheet if there are multiple options and none has been selected yet
       setPickerProduct(product);
-      setPickerVariant(selectedVariants[product.id] ?? product.variants[0] ?? "");
+      setPickerVariant(product.variants[0] ?? "");
     } else {
       addToCart(product, product.variants[0] ?? "One size");
     }
@@ -448,7 +454,8 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           ) : (
             <div className="product-grid">
               {filteredProducts.map((product, index) => {
-                const currentVariant = selectedVariants[product.id] ?? product.variants[0] ?? "";
+                const selected = selectedVariants[product.id];
+                const currentVariant = selected ?? (product.variants.length === 1 ? (product.variants[0] ?? "") : "");
                 return (
                   <article className="product-card" key={product.id}>
                     <button
