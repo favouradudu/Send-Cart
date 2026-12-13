@@ -57,11 +57,12 @@ import {
   powerMonthlyPrice,
   proMonthlyPrice,
   proProductLimit,
+  formatWhatsAppPhone,
   type ShopProduct,
   type ShopProfile,
 } from "@/lib/shop";
 
-type OrderStatus = "pending_confirmation" | "paid" | "dispatched" | "delivered";
+type OrderStatus = "pending_confirmation" | "paid" | "dispatched" | "delivered" | "cancelled";
 type OrderRecord = Omit<Tables<"orders">, "status"> & { status: OrderStatus };
 type VendorAuthMode = "signin" | "signup";
 type DashboardTab = "overview" | "products" | "orders" | "settings";
@@ -71,6 +72,7 @@ const statusLabels: Record<OrderStatus, string> = {
   paid: "Payment confirmed",
   dispatched: "On the way",
   delivered: "Delivered",
+  cancelled: "Cancelled / Unresponsive",
 };
 
 const PAYSTACK_LIVE_PUBLIC_KEY = "pk_live_8c3ccd00f010eb636a069f2b1026935e23ffc06d";
@@ -1892,12 +1894,14 @@ export function VendorDashboard() {
                   <div style={{ color: "var(--muted-foreground)" }}>{selectedOrder.customer_phone}</div>
                   <div style={{ marginTop: "0.5rem" }}>
                     <a
-                      href={`https://wa.me/${selectedOrder.customer_phone.replace(/\D/g, "")}`}
+                      href={`https://wa.me/${formatWhatsAppPhone(selectedOrder.customer_phone)}?text=${encodeURIComponent(
+                        `Hello ${selectedOrder.customer_name}, this is ${profile?.store_name || "SendCart"}. Regarding your order ${selectedOrder.order_number} (${formatNaira(selectedOrder.total)}): please let us know if you're ready to confirm delivery and complete payment!`
+                      )}`}
                       target="_blank"
                       rel="noreferrer"
                       style={{ fontSize: "0.9rem", color: "var(--primary)", textDecoration: "underline" }}
                     >
-                      Message on WhatsApp →
+                      Follow up on WhatsApp →
                     </a>
                   </div>
                 </div>
