@@ -30,8 +30,8 @@
  */
 
 @theme inline {
-  --font-display: "Instrument Serif", Georgia, serif;
-  --font-sans: "Work Sans", sans-serif;
+  --font-display: "Space Grotesk", "Work Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Work Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -961,6 +961,30 @@
 /* ==========================================================================
    Store Vibe / Theme Presets
    ========================================================================== */
+
+/* 0. Editorial Boutique Preset (Opt-in) */
+.storefront[data-theme="editorial"] {
+  --font-display: "Instrument Serif", Georgia, serif;
+}
+
+.storefront[data-theme="editorial"] .editorial-copy h1,
+.storefront[data-theme="editorial"] .section-intro h2,
+.storefront[data-theme="editorial"] .small-business-note h2,
+.storefront[data-theme="editorial"] .product-details h3,
+.storefront[data-theme="editorial"] .cart-sheet-heading h2,
+.storefront[data-theme="editorial"] .cart-line-info h3,
+.storefront[data-theme="editorial"] .brand-wordmark {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.storefront[data-theme="editorial"] .editorial-copy h1 em,
+.storefront[data-theme="editorial"] .section-intro h2 em,
+.storefront[data-theme="editorial"] .small-business-note h2 em {
+  font-style: italic;
+  font-family: "Instrument Serif", Georgia, serif;
+}
 
 /* 1. Modern / Tech Preset */
 .storefront[data-theme="modern"] {
