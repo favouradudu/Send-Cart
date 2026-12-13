@@ -99,7 +99,7 @@ export const DEMO_PROFILE: ShopProfile = {
   },
   plan: "free",
   order_credits: 0,
-  store_theme: "editorial",
+  store_theme: "modern",
 };
 
 export const DEMO_PRODUCTS: ShopProduct[] = [
