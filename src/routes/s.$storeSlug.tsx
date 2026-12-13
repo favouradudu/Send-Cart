@@ -4,7 +4,7 @@ import { Storefront } from "@/components/Storefront";
 export const Route = createFileRoute("/s/$storeSlug")({
   head: () => ({
     meta: [
-      { title: "Shop thoughtful Lagos style — SendCart" },
+      { title: "Order direct on WhatsApp — SendCart" },
       { name: "description", content: "Discover the latest pieces and place your order directly on WhatsApp with SendCart." },
       { title: "Order direct on WhatsApp — SendCart" },
       { property: "og:title", content: "Order direct on WhatsApp — SendCart" },
