@@ -1919,6 +1919,27 @@ export function VendorDashboard() {
                     </div>
                   )}
                 </div>
+
+                {/* Explanatory card for unconfirmed / pending WhatsApp orders */}
+                {selectedOrder.status === "pending_confirmation" && (
+                  <div
+                    style={{
+                      background: "rgba(245, 158, 11, 0.08)",
+                      border: "1px solid rgba(245, 158, 11, 0.25)",
+                      padding: "0.85rem 1rem",
+                      borderRadius: "8px",
+                      fontSize: "0.85rem",
+                      lineHeight: "1.45",
+                      color: "var(--foreground)",
+                    }}
+                  >
+                    <strong style={{ color: "#b45309", display: "block", marginBottom: "0.25rem" }}>
+                      Awaiting buyer confirmation
+                    </strong>
+                    This order was recorded when the buyer submitted checkout. If you haven't received their WhatsApp message yet, tap <strong>Follow up on WhatsApp →</strong> in the customer card above to confirm their order and complete payment.
+                  </div>
+                )}
+
                 <div style={{ background: "var(--card, #fff)", padding: "1rem", borderRadius: "8px", border: "1px solid var(--border, #e5e5e5)" }}>
                   <span style={{ fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted-foreground)" }}>Purchased items</span>
                   {loadingItems ? (
