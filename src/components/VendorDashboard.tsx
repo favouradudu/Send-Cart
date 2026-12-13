@@ -479,7 +479,7 @@ export function VendorDashboard() {
           store_active: true,
           plan: "free" as const,
           order_credits: 0,
-          store_theme: "editorial",
+          store_theme: "modern",
         };
 
         const { data: created, error: createError } = await supabase
@@ -773,7 +773,7 @@ export function VendorDashboard() {
       bank_account: settings.bank_account.replace(/\D/g, ""),
       bank_account_name: settings.bank_account_name.trim(),
       delivery_zones: settings.delivery_zones,
-      store_theme: settings.store_theme || "editorial",
+      store_theme: settings.store_theme || "modern",
     };
 
     let { error } = await supabase
@@ -1475,69 +1475,73 @@ export function VendorDashboard() {
                       </div>
                     </div>
                     <div className="theme-presets-grid">
-                      <button
-                        type="button"
-                        className={`theme-card ${(!settings.store_theme || settings.store_theme === "editorial") ? "is-active" : ""}`}
-                        onClick={() => setSettings({ ...settings, store_theme: "editorial" })}
-                      >
-                        <div className="theme-swatch editorial-swatch">
-                          <span className="swatch-font">Aa</span>
-                          <span className="swatch-pill">Warm Paper</span>
-                        </div>
-                        <div className="theme-info">
-                          <div className="theme-header">
-                            <h4>Editorial Boutique</h4>
-                            {(!settings.store_theme || settings.store_theme === "editorial") && (
-                              <span className="theme-active-tag">Active</span>
-                            )}
-                          </div>
-                          <p className="theme-font-tag">Instrument Serif + Work Sans</p>
-                          <p className="theme-desc">Warm cream & charcoal. For fashion, jewelry, perfumes & luxury.</p>
-                        </div>
-                      </button>
+  {/* 1. Modern / High-Velocity (Default) */}
+  <button
+    type="button"
+    className={`theme-card ${(!settings.store_theme || settings.store_theme === "modern") ? "is-active" : ""}`}
+    onClick={() => setSettings({ ...settings, store_theme: "modern" })}
+  >
+    <div className="theme-swatch modern-swatch">
+      <span className="swatch-font">Aa</span>
+      <span className="swatch-pill">Studio Slate</span>
+    </div>
+    <div className="theme-info">
+      <div className="theme-header">
+        <h4>Modern / High-Velocity</h4>
+        {(!settings.store_theme || settings.store_theme === "modern") && (
+          <span className="theme-active-tag">Default</span>
+        )}
+      </div>
+      <p className="theme-font-tag">Space Grotesk + Cobalt Blue</p>
+      <p className="theme-desc">Crisp white, slate & electric blue. Built for gadgets, sneakers, thrift & everyday volume.</p>
+    </div>
+  </button>
 
-                      <button
-                        type="button"
-                        className={`theme-card ${settings.store_theme === "modern" ? "is-active" : ""}`}
-                        onClick={() => setSettings({ ...settings, store_theme: "modern" })}
-                      >
-                        <div className="theme-swatch modern-swatch">
-                          <span className="swatch-font">Aa</span>
-                          <span className="swatch-pill">Studio Slate</span>
-                        </div>
-                        <div className="theme-info">
-                          <div className="theme-header">
-                            <h4>Modern / Tech</h4>
-                            {settings.store_theme === "modern" && (
-                              <span className="theme-active-tag">Active</span>
-                            )}
-                          </div>
-                          <p className="theme-font-tag">Space Grotesk + Cobalt Blue</p>
-                          <p className="theme-desc">Crisp white, slate & electric blue. For phones, gadgets & sneakers.</p>
-                        </div>
-                      </button>
+  {/* 2. Editorial Boutique (Opt-in) */}
+  <button
+    type="button"
+    className={`theme-card ${settings.store_theme === "editorial" ? "is-active" : ""}`}
+    onClick={() => setSettings({ ...settings, store_theme: "editorial" })}
+  >
+    <div className="theme-swatch editorial-swatch">
+      <span className="swatch-font">Aa</span>
+      <span className="swatch-pill">Warm Paper</span>
+    </div>
+    <div className="theme-info">
+      <div className="theme-header">
+        <h4>Editorial Boutique</h4>
+        {settings.store_theme === "editorial" && (
+          <span className="theme-active-tag">Active</span>
+        )}
+      </div>
+      <p className="theme-font-tag">Instrument Serif + Work Sans</p>
+      <p className="theme-desc">Warm cream & charcoal. For luxury fashion, bespoke jewelry, perfumes & evening wear.</p>
+    </div>
+  </button>
 
-                      <button
-                        type="button"
-                        className={`theme-card ${settings.store_theme === "bold" ? "is-active" : ""}`}
-                        onClick={() => setSettings({ ...settings, store_theme: "bold" })}
-                      >
-                        <div className="theme-swatch bold-swatch">
-                          <span className="swatch-font">AA</span>
-                          <span className="swatch-pill">High Contrast</span>
-                        </div>
-                        <div className="theme-info">
-                          <div className="theme-header">
-                            <h4>Bold / Street</h4>
-                            {settings.store_theme === "bold" && (
-                              <span className="theme-active-tag">Active</span>
-                            )}
-                          </div>
-                          <p className="theme-font-tag">Heavy Display + Monochrome</p>
-                          <p className="theme-desc">Black & white, boxy borders & punchy badges. For streetwear & drops.</p>
-                        </div>
-                      </button>
-                    </div>
+  {/* 3. Bold / Street */}
+  <button
+    type="button"
+    className={`theme-card ${settings.store_theme === "bold" ? "is-active" : ""}`}
+    onClick={() => setSettings({ ...settings, store_theme: "bold" })}
+  >
+    <div className="theme-swatch bold-swatch">
+      <span className="swatch-font">AA</span>
+      <span className="swatch-pill">High Contrast</span>
+    </div>
+    <div className="theme-info">
+      <div className="theme-header">
+        <h4>Bold / Street</h4>
+        {settings.store_theme === "bold" && (
+          <span className="theme-active-tag">Active</span>
+        )}
+      </div>
+      <p className="theme-font-tag">Heavy Display + Monochrome</p>
+      <p className="theme-desc">Black & white, boxy borders & punchy badges. For streetwear & drops.</p>
+    </div>
+  </button>
+</div>
+                    
                   </section>
 
                   {/* Column 1: Store info & Bank details */}
