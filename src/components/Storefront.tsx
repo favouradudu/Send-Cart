@@ -68,7 +68,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [category, setCategory] = useState("All items");
   const [searchQuery, setSearchQuery] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState(false);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [pickerProduct, setPickerProduct] = useState<ShopProduct | null>(null);
   const [pickerVariant, setPickerVariant] = useState<string>("");
@@ -262,8 +262,6 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       }
 
       setOrder(createdOrder);
-      setCheckoutOpen(false);
-      setCartOpen(true);
       const text = buildWhatsAppOrderMessage({
         storeName: profile.store_name,
         orderNumber: createdOrder.order_number,
@@ -287,8 +285,15 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       const vendorPhone = formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE);
       const targetUrl = `https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`;
       setWhatsAppUrl(targetUrl);
-      window.open(targetUrl, "_blank");
-      toast.success("Order recorded. Opened WhatsApp to send it to the seller.");
+
+      // Deep-link navigation prevents mobile Safari/Chrome popup blockers
+      try {
+        window.location.href = targetUrl;
+      } catch {
+        // Fallback is rendered persistently on the confirmed invoice
+      }
+
+      toast.success("Order recorded! Send the message on WhatsApp to complete.");
       setCart([]);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to place order";
@@ -314,6 +319,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     setCart([]);
     setCustomerName("");
     setCustomerPhone("");
+    setCheckoutStep("bag");
     setCartOpen(false);
   };
 
@@ -336,7 +342,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         </nav>
         <div className="store-header-actions">
           <a className="dashboard-link" href="/dashboard">For sellers <ArrowUpRight aria-hidden="true" /></a>
-          <Button variant="ghost" size="icon" className="header-cart" aria-label={`Open shopping cart, ${itemCount} items`} onClick={() => { setOrder(null); setCartOpen(true); }}>
+          <Button variant="ghost" size="icon" className="header-cart" aria-label={`Open shopping cart, ${itemCount} items`} onClick={() => { setOrder(null); setCheckoutStep("bag"); setCartOpen(true); }}>
             <ShoppingBag aria-hidden="true" />
             {itemCount > 0 && <span className="bag-count">{itemCount}</span>}
           </Button>
@@ -610,15 +616,28 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           )}
         </SheetContent>
       </Sheet>                                
-      <Sheet open={cartOpen} onOpenChange={(open) => { setCartOpen(open); if (open) setOrder(null); }}>
-        <SheetContent side="bottom" className="store-cart-sheet">
+      <Sheet
+        open={cartOpen}
+        onOpenChange={(open) => {
+          setCartOpen(open);
+          if (!open) {
+            if (order) {
+              setOrder(null);
+              setCart([]);
+            }
+            setCheckoutStep("bag");
+          }
+        }}
+      >
+        <SheetContent side="bottom" className="store-cart-sheet store-checkout-sheet">
           {order ? (
+            /* ================= STEP 3: ORDER CONFIRMED / INVOICE ================= */
             <>
               <SheetHeader className="cart-sheet-heading">
                 <div className="order-success-icon"><CircleCheck aria-hidden="true" /></div>
                 <p className="eyebrow">Order placed</p>
                 <SheetTitle>Your order is with us.</SheetTitle>
-                <SheetDescription>We’ve opened WhatsApp with your order details. Send the message to finish placing your order.</SheetDescription>
+                <SheetDescription>Send your order details on WhatsApp to complete placement.</SheetDescription>
               </SheetHeader>
               <div className="order-invoice">
                 <div className="invoice-order-ref"><span>Order reference</span><strong>{order.order_number}</strong></div>
@@ -633,36 +652,163 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                   <span>{order.delivery_fee === 0 ? "Total to transfer for items" : "Total to transfer"}</span>
                   <strong>{formatNaira(order.delivery_fee === 0 ? order.subtotal : order.total)}</strong>
                 </div>
-                <div className="bank-details"><div><span>Direct bank transfer</span><strong>{order.customer_name ? profile.bank_name : ""}</strong></div><div><div><strong className="bank-number">{profile.bank_account}</strong><span>{profile.bank_account_name}</span></div>
-                <div className="payment-screenshot-notice">
-                  <Camera aria-hidden="true" />
+                <div className="bank-details">
+                  <div><span>Direct bank transfer</span><strong>{order.customer_name ? profile.bank_name : ""}</strong></div>
                   <div>
-                    <strong>Payment proof required:</strong>
-                    <span>Transfer to the account above and reply with your receipt/screenshot on WhatsApp to dispatch your order.</span>
+                    <div><strong className="bank-number">{profile.bank_account}</strong><span>{profile.bank_account_name}</span></div>
+                    <div className="payment-screenshot-notice">
+                      <Camera aria-hidden="true" />
+                      <div>
+                        <strong>Payment proof required:</strong>
+                        <span>Transfer to the account above and reply with your receipt/screenshot on WhatsApp to dispatch your order.</span>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="icon" aria-label="Copy account number" onClick={() => void copyAccount()}>
+                      {accountCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                    </Button>
                   </div>
+                  <small>Please confirm these details with the seller on WhatsApp before transferring.</small>
                 </div>
-                  <Button variant="outline" size="icon" aria-label="Copy account number" onClick={() => void copyAccount()}>
-                    {accountCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                  </Button></div><small>Please confirm these details with the seller on WhatsApp before transferring.</small></div>
               </div>
               {isDemo && <p className="demo-transfer-note">Demo shop · sample transfer details only. Please don’t send money.</p>}
-              <SheetFooter className="cart-sheet-footer">
+              
+              {/* Primary Fallback Button if Popup Blocked */}
+              <div style={{ marginTop: "16px", marginBottom: "8px" }}>
+                <Button asChild className="w-full" size="lg" style={{ width: "100%", gap: "8px", fontWeight: 600 }}>
+                  <a href={whatsAppUrl || `https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">
+                    Send Order on WhatsApp <ArrowUpRight aria-hidden="true" />
+                  </a>
+                </Button>
+                <p style={{ textAlign: "center", fontSize: "11px", color: "var(--muted-foreground)", marginTop: "6px" }}>
+                  Tap above if WhatsApp did not open automatically.
+                </p>
+              </div>
+
+              <SheetFooter className="cart-sheet-footer" style={{ marginTop: "8px" }}>
                 <Button variant="outline" asChild>
                   <a href={`/order/${order.order_number}`} target="_blank" rel="noreferrer">
                     Track receipt
                   </a>
                 </Button>
                 <Button variant="outline" onClick={goToOrder}>Back to the collection</Button>
-                <Button asChild>
-                  <a href={whatsAppUrl || `https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">
-                    Open WhatsApp <ArrowUpRight aria-hidden="true" />
-                  </a>
+              </SheetFooter>
+            </>
+          ) : checkoutStep === "delivery" ? (
+            /* ================= STEP 2: DELIVERY & CHECKOUT FORM ================= */
+            <>
+              <SheetHeader className="cart-sheet-heading">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="back-to-bag"
+                  aria-label="Back to cart"
+                  onClick={() => setCheckoutStep("bag")}
+                >
+                  <ArrowLeft />
+                </Button>
+                <p className="eyebrow">Nearly there</p>
+                <SheetTitle>Let’s get it to you.</SheetTitle>
+                <SheetDescription>We’ll confirm everything together on WhatsApp.</SheetDescription>
+              </SheetHeader>
+              <div className="checkout-form">
+                <label htmlFor="customer-name">Your name</label>
+                <Input
+                  id="customer-name"
+                  placeholder="How should we address you?"
+                  autoComplete="name"
+                  value={customerName}
+                  onChange={(event) => setCustomerName(event.target.value)}
+                />
+
+                <label htmlFor="customer-phone">WhatsApp number</label>
+                <Input
+                  id="customer-phone"
+                  placeholder="081 6132 3856"
+                  type="tel"
+                  autoComplete="tel"
+                  value={customerPhone}
+                  onChange={(event) => setCustomerPhone(event.target.value)}
+                />
+
+                <label htmlFor="delivery-zone">Delivery option / destination</label>
+                <select
+                  id="delivery-zone"
+                  className="delivery-select"
+                  value={activeDeliveryZone}
+                  onChange={(event) => setDeliveryZone(event.target.value)}
+                >
+                  {Object.keys(profile.delivery_zones).map((zone) => {
+                    const fee = profile.delivery_zones[zone]?.fee ?? 0;
+                    return (
+                      <option key={zone} value={zone}>
+                        {zone} · {getDeliveryFeeLabel(zone, fee)}
+                      </option>
+                    );
+                  })}
+                </select>
+                 
+                <label htmlFor="delivery-address">Street address & nearest landmark</label>
+                <Textarea
+                  id="delivery-address"
+                  placeholder="e.g. 14 Market Road, beside First Bank, or street address with nearest landmark"
+                  autoComplete="street-address"
+                  rows={2}
+                  value={deliveryAddress}
+                  onChange={(event) => setDeliveryAddress(event.target.value)}
+                />
+              </div>
+
+              <div className="delivery-summary">
+                <div>
+                  <span>Items subtotal</span>
+                  <strong>{formatNaira(subtotal)}</strong>
+                </div>
+                <div>
+                  <span>Delivery · {activeDeliveryZone}</span>
+                  <strong>{getDeliveryFeeLabel(activeDeliveryZone, deliveryFee)}</strong>
+                </div>
+                <div>
+                  <span>Total to transfer</span>
+                  <strong>{deliveryFee === 0 ? formatNaira(subtotal) : formatNaira(subtotal + deliveryFee)}</strong>
+                </div>
+                {deliveryFee === 0 && (
+                  <p className="delivery-policy-hint">
+                    {activeDeliveryZone.toLowerCase().includes("park")
+                      ? "📦 Pay the driver or loader directly when picking up your package at the motor park."
+                      : activeDeliveryZone.toLowerCase().includes("whatsapp") || activeDeliveryZone.toLowerCase().includes("courier")
+                      ? "💬 Dispatch fee will be calculated on WhatsApp based on your exact landmark."
+                      : "🛵 Transfer the product cost now, and pay the dispatch rider directly at your doorstep."}
+                  </p>
+                )}
+              </div>
+              <p className="transfer-disclaimer">You’ll transfer directly to the seller. We never hold your money.</p>
+              <SheetFooter className="cart-sheet-footer">
+                <Button
+                  className="continue-checkout"
+                  disabled={submittingOrder}
+                  onClick={() => void placeOrder()}
+                >
+                  {submittingOrder ? (
+                    <>
+                      <Loader2 className="animate-spin" aria-hidden="true" style={{ width: 15, height: 15, marginRight: 6 }} />
+                      Preparing order…
+                    </>
+                  ) : (
+                    <>
+                      Place order on WhatsApp <ArrowUpRight aria-hidden="true" />
+                    </>
+                  )}
                 </Button>
               </SheetFooter>
             </>
           ) : (
+            /* ================= STEP 1: SHOPPING BAG ================= */
             <>
-              <SheetHeader className="cart-sheet-heading"><p className="eyebrow">Your order</p><SheetTitle>Your cart<span className="bag-heading-count"> · {itemCount || 0}</span></SheetTitle><SheetDescription>Review your items before checkout.</SheetDescription></SheetHeader>
+              <SheetHeader className="cart-sheet-heading">
+                <p className="eyebrow">Your order</p>
+                <SheetTitle>Your cart<span className="bag-heading-count"> · {itemCount || 0}</span></SheetTitle>
+                <SheetDescription>Review your items before checkout.</SheetDescription>
+              </SheetHeader>
               {cart.length ? (
                 <div className="cart-lines">
                   {cart.map((line) => (
@@ -724,114 +870,32 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                   </Button>
                 </div>
               )}
-              {cart.length > 0 && <><div className="cart-subtotal"><span>Subtotal</span><strong>{formatNaira(subtotal)}</strong></div><p className="cart-delivery-note">Delivery is added when you choose your location.</p><SheetFooter className="cart-sheet-footer"><Button className="continue-checkout" onClick={() => { setCartOpen(false); setCheckoutOpen(true); }}>Continue to delivery <ArrowRight aria-hidden="true" /></Button></SheetFooter></>}
+              {cart.length > 0 && (
+                <>
+                  <div className="cart-subtotal">
+                    <span>Subtotal</span>
+                    <strong>{formatNaira(subtotal)}</strong>
+                  </div>
+                  <p className="cart-delivery-note">Delivery is added when you choose your location.</p>
+                  <SheetFooter className="cart-sheet-footer">
+                    <Button className="continue-checkout" onClick={() => setCheckoutStep("delivery")}>
+                      Continue to delivery <ArrowRight aria-hidden="true" />
+                    </Button>
+                  </SheetFooter>
+                </>
+              )}
             </>
           )}
         </SheetContent>
       </Sheet>
-
-      <Sheet open={checkoutOpen} onOpenChange={setCheckoutOpen}>
-        <SheetContent side="bottom" className="store-checkout-sheet">
-          <SheetHeader className="cart-sheet-heading"><Button variant="ghost" size="icon" className="back-to-bag" aria-label="Back to cart" onClick={() => { setCheckoutOpen(false); setCartOpen(true); }}><ArrowLeft /></Button><p className="eyebrow">Nearly there</p><SheetTitle>Let’s get it to you.</SheetTitle><SheetDescription>We’ll confirm everything together on WhatsApp.</SheetDescription></SheetHeader>
-           <div className="checkout-form">
-            <label htmlFor="customer-name">Your name</label>
-            <Input
-              id="customer-name"
-              placeholder="How should we address you?"
-              autoComplete="name"
-              value={customerName}
-              onChange={(event) => setCustomerName(event.target.value)}
-            />
-
-            <label htmlFor="customer-phone">WhatsApp number</label>
-            <Input
-              id="customer-phone"
-              placeholder="081 6132 3856"
-              type="tel"
-              autoComplete="tel"
-              value={customerPhone}
-              onChange={(event) => setCustomerPhone(event.target.value)}
-            />
-
-            <label htmlFor="delivery-zone">Delivery option / destination</label>
-            <select
-              id="delivery-zone"
-              className="delivery-select"
-              value={activeDeliveryZone}
-              onChange={(event) => setDeliveryZone(event.target.value)}
-            >
-              {Object.keys(profile.delivery_zones).map((zone) => {
-                const fee = profile.delivery_zones[zone]?.fee ?? 0;
-                return (
-                  <option key={zone} value={zone}>
-                    {zone} · {getDeliveryFeeLabel(zone, fee)}
-                  </option>
-                );
-              })}
-            </select>
-             
-            <label htmlFor="delivery-address">Street address & nearest landmark</label>
-            <Textarea
-              id="delivery-address"
-              placeholder="e.g. 14 Market Road, beside First Bank, or street address with nearest landmark"
-              autoComplete="street-address"
-              rows={2}
-              value={deliveryAddress}
-              onChange={(event) => setDeliveryAddress(event.target.value)}
-            />
-          </div>
-
-          <div className="delivery-summary">
-            <div>
-              <span>Items subtotal</span>
-              <strong>{formatNaira(subtotal)}</strong>
-            </div>
-            <div>
-              <span>Delivery · {activeDeliveryZone}</span>
-              <strong>{getDeliveryFeeLabel(activeDeliveryZone, deliveryFee)}</strong>
-            </div>
-            <div>
-              <span>Total to transfer</span>
-              <strong>{deliveryFee === 0 ? formatNaira(subtotal) : formatNaira(subtotal + deliveryFee)}</strong>
-            </div>
-            {deliveryFee === 0 && (
-              <p className="delivery-policy-hint">
-                {activeDeliveryZone.toLowerCase().includes("park")
-                  ? "📦 Pay the driver or loader directly when picking up your package at the motor park."
-                  : activeDeliveryZone.toLowerCase().includes("whatsapp") || activeDeliveryZone.toLowerCase().includes("courier")
-                  ? "💬 Dispatch fee will be calculated on WhatsApp based on your exact landmark."
-                  : "🛵 Transfer the product cost now, and pay the dispatch rider directly at your doorstep."}
-              </p>
-            )}
-          </div>
-          <p className="transfer-disclaimer">You’ll transfer directly to the seller. We never hold your money.</p>
-          <SheetFooter className="cart-sheet-footer">
-            <Button
-              className="continue-checkout"
-              disabled={submittingOrder}
-              onClick={() => void placeOrder()}
-            >
-              {submittingOrder ? (
-                <>
-                  <Loader2 className="animate-spin" aria-hidden="true" style={{ width: 15, height: 15, marginRight: 6 }} />
-                  Preparing order…
-                </>
-              ) : (
-                <>
-                  Place order on WhatsApp <ArrowUpRight aria-hidden="true" />
-                </>
-              )}
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
       {/* Floating high-converting checkout pill (centered, above safe area) */}
-      {itemCount > 0 && !cartOpen && !checkoutOpen && (
+      {itemCount > 0 && !cartOpen && (
         <button
           type="button"
           className="mobile-view-bag-pill"
           onClick={() => {
             setOrder(null);
+            setCheckoutStep("bag");
             setCartOpen(true);
           }}
           aria-label={`View bag, ${itemCount} items, total ${formatNaira(subtotal)}`}
@@ -863,6 +927,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           className="cart-center-btn"
           onClick={() => {
             setOrder(null);
+            setCheckoutStep("bag");
             setCartOpen(true);
           }}
         >
