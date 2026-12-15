@@ -540,14 +540,24 @@ export function VendorDashboard() {
   const visibleProducts = useMemo(() => products.filter((product) => product.visible), [products]);
   const activeProductsCount = useMemo(() => products.filter((p) => p.visible).length, [products]);
   const archivedProductsCount = useMemo(() => products.filter((p) => !p.visible).length, [products]);
-  const productLimit = profile?.plan === "power" ? Infinity : profile?.plan === "pro" ? proProductLimit : freeProductLimit;
+    const productLimit = profile?.plan === "power" ? Infinity : profile?.plan === "pro" ? proProductLimit : freeProductLimit;
 
-  const displayedProducts = useMemo(() => {
+    const displayedProducts = useMemo(() => {
     if (productFilter === "active") return products.filter((p) => p.visible);
     if (productFilter === "archived") return products.filter((p) => !p.visible);
     return products;
   }, [products, productFilter]);
   const pendingOrders = orders.filter((order) => order.status === "pending_confirmation").length;
+  const customerOrderCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    orders.forEach((ord) => {
+      const phoneKey = (ord.customer_phone || "").replace(/\D/g, "");
+      if (phoneKey) {
+        counts[phoneKey] = (counts[phoneKey] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [orders]);
   const storeLink = typeof window === "undefined" || !profile ? "" : `${window.location.origin}/s/${profile.store_slug}`;
 
   const signIn = async () => {
@@ -1428,14 +1438,19 @@ export function VendorDashboard() {
                 <span>UPDATE</span>
                </div>
                {filteredOrders.length ? (
-                 filteredOrders.map((order) => (
-                   <OrderRow
-                     key={order.id}
-                     order={order}
-                     onOpen={() => void openOrderDetails(order)}
-                     onStatusChange={(status) => handleStatusChangeRequest(order, status)}
-                   />
-                 ))
+                 filteredOrders.map((order) => {
+                   const phoneKey = (order.customer_phone || "").replace(/\D/g, "");
+                   const count = customerOrderCounts[phoneKey] || 1;
+                   return (
+                     <OrderRow
+                       key={order.id}
+                       order={order}
+                       orderCount={count}
+                       onOpen={() => void openOrderDetails(order)}
+                       onStatusChange={(status) => handleStatusChangeRequest(order, status)}
+                     />
+                   );
+                 })
                ) : (
                  <div className="empty-dashboard-note">No orders found. When someone orders, you’ll see it here.</div>
                )}
@@ -1911,6 +1926,23 @@ export function VendorDashboard() {
                   <span style={{ fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--muted-foreground)" }}>Customer</span>
                   <div style={{ fontWeight: 600, fontSize: "1.1rem" }}>{selectedOrder.customer_name}</div>
                   <div style={{ color: "var(--muted-foreground)" }}>{selectedOrder.customer_phone}</div>
+                    {(() => {
+                    const phoneKey = (selectedOrder.customer_phone || "").replace(/\D/g, "");
+                    const count = customerOrderCounts[phoneKey] || 1;
+                    return (
+                      <div style={{ marginTop: "0.4rem" }}>
+                        {count > 1 ? (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.75rem", fontWeight: 600, padding: "0.2rem 0.55rem", borderRadius: "9999px", background: "rgba(16, 185, 129, 0.12)", color: "#059669", border: "1px solid rgba(16, 185, 129, 0.25)" }}>
+                            ★ Repeat Buyer · {count} orders recorded
+                          </span>
+                        ) : (
+                          <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.75rem", fontWeight: 500, padding: "0.2rem 0.55rem", borderRadius: "9999px", background: "rgba(100, 116, 139, 0.1)", color: "var(--muted-foreground)", border: "1px solid rgba(100, 116, 139, 0.2)" }}>
+                            First-time customer
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <div style={{ marginTop: "0.5rem" }}>
                     <a
                       href={`https://wa.me/${formatWhatsAppPhone(selectedOrder.customer_phone)}?text=${encodeURIComponent(
@@ -2164,7 +2196,17 @@ function GoogleMark() {
   return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>;
 }
 
-function OrderRow({ order, onOpen, onStatusChange }: { order: OrderRecord; onOpen?: () => void; onStatusChange?: (status: OrderStatus) => void }) {
+function OrderRow({
+  order,
+  orderCount = 1,
+  onOpen,
+  onStatusChange,
+}: {
+  order: OrderRecord;
+  orderCount?: number;
+  onOpen?: () => void;
+  onStatusChange?: (status: OrderStatus) => void;
+}) {
   return (
     <article className="order-row">
       <span className="order-reference" onClick={onOpen} style={{ cursor: onOpen ? "pointer" : "default" }}>
@@ -2172,7 +2214,24 @@ function OrderRow({ order, onOpen, onStatusChange }: { order: OrderRecord; onOpe
         <small>{new Date(order.created_at).toLocaleDateString("en-NG", { day: "numeric", month: "short" })}</small>
       </span>
       <span className="order-customer">
-        {order.customer_name}
+        <span style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
+          {order.customer_name}
+          {orderCount > 1 && (
+            <span
+              style={{
+                fontSize: "0.68rem",
+                fontWeight: 600,
+                color: "#059669",
+                background: "rgba(16, 185, 129, 0.12)",
+                padding: "0.1rem 0.4rem",
+                borderRadius: "4px",
+                lineHeight: 1.2,
+              }}
+            >
+              ★ Repeat ({orderCount})
+            </span>
+          )}
+        </span>
         <small>{order.customer_phone}</small>
       </span>
       <span className="order-zone">{order.delivery_zone}</span>
