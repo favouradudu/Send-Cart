@@ -549,15 +549,37 @@ export function VendorDashboard() {
     return products;
   }, [products, productFilter]);
   const pendingOrders = orders.filter((order) => order.status === "pending_confirmation").length;
-  const customerOrderCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
+    const customerRiskProfiles = useMemo(() => {
+    const profiles: Record<
+      string,
+      { total: number; confirmed: number; pendingOrCancelled: number; isRisk: boolean }
+    > = {};
+
     orders.forEach((ord) => {
       const phoneKey = (ord.customer_phone || "").replace(/\D/g, "");
-      if (phoneKey) {
-        counts[phoneKey] = (counts[phoneKey] || 0) + 1;
+      if (!phoneKey) return;
+
+      if (!profiles[phoneKey]) {
+        profiles[phoneKey] = { total: 0, confirmed: 0, pendingOrCancelled: 0, isRisk: false };
+      }
+
+      profiles[phoneKey].total += 1;
+      if (ord.status === "confirmed" || ord.status === "delivered" || ord.status === "dispatched") {
+        profiles[phoneKey].confirmed += 1;
+      } else if (ord.status === "pending_confirmation" || ord.status === "cancelled") {
+        profiles[phoneKey].pendingOrCancelled += 1;
       }
     });
-    return counts;
+
+    // Mark as Risk if a phone number has placed 2+ orders without ever completing or confirming one
+    Object.keys(profiles).forEach((k) => {
+      const p = profiles[k];
+      if (p && p.total >= 2 && p.confirmed === 0) {
+        p.isRisk = true;
+      }
+    });
+
+    return profiles;
   }, [orders]);
   const storeLink = typeof window === "undefined" || !profile ? "" : `${window.location.origin}/s/${profile.store_slug}`;
 
@@ -1297,9 +1319,9 @@ export function VendorDashboard() {
             <section className="plan-strip">
               <div className="plan-icon"><Sparkles /></div>
               <div>
-                <p className="eyebrow">A little breathing room</p>
-                <h2>Made for the way you sell.</h2>
-                <p>Free for up to 8 products and 30 monthly orders. Choose the shelf space that matches your shop.</p>
+                <p className="eyebrow">Commerce Infrastructure</p>
+                <h2>Built to protect and scale your trade.</h2>
+                <p>Free for up to 30 monthly orders. Upgrade for automated fraud protection, 1-tap WhatsApp dispatch cards, and unlimited trade.</p>
               </div>
               <div className="plan-prices">
                 <Button
@@ -1317,7 +1339,7 @@ export function VendorDashboard() {
                   className="plan-upgrade-btn"
                   onClick={() => setUpgradeTier("pro")}
                 >
-                  <Sparkles /> <strong>₦4,500</strong> · Pro / mo (50 items)
+                  <Sparkles /> <strong>₦4,500</strong> · Pro / mo (Unlimited + Fraud Shield)
                 </Button>
                 <Button
                   type="button"
@@ -1326,7 +1348,7 @@ export function VendorDashboard() {
                   className="plan-upgrade-btn"
                   onClick={() => setUpgradeTier("power")}
                 >
-                  <strong>₦10,000</strong> · Power / mo (Unlimited)
+                  <strong>₦10,000</strong> · Power Store (Custom Domain + Priority)
                 </Button>
               </div>
             </section>
@@ -1593,6 +1615,17 @@ export function VendorDashboard() {
                 ))}
               </select>
 
+              {/* Daily Dispatch Proof Card for WhatsApp Status */}
+              <Button
+                variant="default"
+                className="order-export-btn"
+                style={{ background: "#059669", color: "#ffffff", borderColor: "#059669" }}
+                onClick={generateDispatchGraphic}
+                title="Generate WhatsApp Status Dispatch Card"
+              >
+                <Share2 className="w-3.5 h-3.5 mr-1.5" /> Daily Dispatch Card
+              </Button>
+
               {/* One-Tap CSV / Excel Export */}
               <Button
                 variant="outline"
@@ -1615,12 +1648,14 @@ export function VendorDashboard() {
                {filteredOrders.length ? (
                  filteredOrders.map((order) => {
                    const phoneKey = (order.customer_phone || "").replace(/\D/g, "");
-                   const count = customerOrderCounts[phoneKey] || 1;
+                   const riskProfile = customerRiskProfiles[phoneKey];
                    return (
                      <OrderRow
                        key={order.id}
                        order={order}
-                       orderCount={count}
+                       orderCount={riskProfile?.confirmed || 1}
+                       isRisk={Boolean(riskProfile?.isRisk)}
+                       unconfirmedCount={riskProfile?.pendingOrCancelled || 0}
                        onOpen={() => void openOrderDetails(order)}
                        onStatusChange={(status) => handleStatusChangeRequest(order, status)}
                      />
@@ -2103,12 +2138,16 @@ export function VendorDashboard() {
                   <div style={{ color: "var(--muted-foreground)" }}>{selectedOrder.customer_phone}</div>
                     {(() => {
                     const phoneKey = (selectedOrder.customer_phone || "").replace(/\D/g, "");
-                    const count = customerOrderCounts[phoneKey] || 1;
+                    const risk = customerRiskProfiles[phoneKey];
                     return (
                       <div style={{ marginTop: "0.4rem" }}>
-                        {count > 1 ? (
+                        {risk?.isRisk ? (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.75rem", fontWeight: 700, padding: "0.2rem 0.55rem", borderRadius: "9999px", background: "rgba(220, 38, 38, 0.12)", color: "#dc2626", border: "1px solid rgba(220, 38, 38, 0.25)" }}>
+                            ⚠️ High Risk · {risk.pendingOrCancelled} unconfirmed orders recorded
+                          </span>
+                        ) : risk && risk.confirmed > 1 ? (
                           <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem", fontSize: "0.75rem", fontWeight: 600, padding: "0.2rem 0.55rem", borderRadius: "9999px", background: "rgba(16, 185, 129, 0.12)", color: "#059669", border: "1px solid rgba(16, 185, 129, 0.25)" }}>
-                            ★ Repeat Buyer · {count} orders recorded
+                            ★ Repeat Buyer · {risk.confirmed} confirmed orders
                           </span>
                         ) : (
                           <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.75rem", fontWeight: 500, padding: "0.2rem 0.55rem", borderRadius: "9999px", background: "rgba(100, 116, 139, 0.1)", color: "var(--muted-foreground)", border: "1px solid rgba(100, 116, 139, 0.2)" }}>
@@ -2357,6 +2396,75 @@ export function VendorDashboard() {
           )}
         </SheetContent>
       </Sheet>
+      
+      {/* 9:16 Daily WhatsApp Status Dispatch Modal */}
+      {dispatchModalOpen && dispatchImageUrl && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            background: "rgba(0, 0, 0, 0.82)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+          }}
+        >
+          <div
+            style={{
+              background: "#111827",
+              color: "#fff",
+              borderRadius: "16px",
+              maxWidth: "420px",
+              width: "100%",
+              padding: "1.25rem",
+              display: "flex",
+              flexDirection: "column",
+              gap: "1rem",
+              border: "1px solid rgba(255, 255, 255, 0.15)",
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.5)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <strong style={{ fontSize: "1.05rem", display: "block" }}>Daily WhatsApp Status Card</strong>
+                <small style={{ color: "#9ca3af" }}>9:16 High-resolution proof of delivery</small>
+              </div>
+              <button
+                onClick={() => setDispatchModalOpen(false)}
+                style={{ background: "transparent", border: "none", color: "#9ca3af", fontSize: "1.25rem", cursor: "pointer", padding: "0.25rem" }}
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ maxHeight: "440px", overflowY: "auto", borderRadius: "8px", border: "1px solid #374151" }}>
+              <img src={dispatchImageUrl} alt="Dispatch Summary Card" style={{ width: "100%", height: "auto", display: "block" }} />
+            </div>
+
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <Button
+                style={{ flex: 1, background: "#10b981", color: "#fff", fontWeight: 600 }}
+                onClick={() => {
+                  const a = document.createElement("a");
+                  a.href = dispatchImageUrl;
+                  a.download = `SendCart_Dispatch_${new Date().toISOString().slice(0, 10)}.png`;
+                  a.click();
+                  toast.success("Image saved! Post to your WhatsApp Status now.");
+                  setDispatchModalOpen(false);
+                }}
+              >
+                Download for WhatsApp Status
+              </Button>
+              <Button variant="outline" onClick={() => setDispatchModalOpen(false)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
       <FeedbackModal
         open={feedbackOpen}
         onOpenChange={setFeedbackOpen}
@@ -2374,11 +2482,15 @@ function GoogleMark() {
 function OrderRow({
   order,
   orderCount = 1,
+  isRisk = false,
+  unconfirmedCount = 0,
   onOpen,
   onStatusChange,
 }: {
   order: OrderRecord;
   orderCount?: number;
+  isRisk?: boolean;
+  unconfirmedCount?: number;
   onOpen?: () => void;
   onStatusChange?: (status: OrderStatus) => void;
 }) {
@@ -2391,7 +2503,23 @@ function OrderRow({
       <span className="order-customer">
         <span style={{ display: "flex", alignItems: "center", gap: "0.35rem", flexWrap: "wrap" }}>
           {order.customer_name}
-          {orderCount > 1 && (
+          {isRisk ? (
+            <span
+              style={{
+                fontSize: "0.68rem",
+                fontWeight: 700,
+                color: "#dc2626",
+                background: "rgba(220, 38, 38, 0.12)",
+                border: "1px solid rgba(220, 38, 38, 0.25)",
+                padding: "0.1rem 0.4rem",
+                borderRadius: "4px",
+                lineHeight: 1.2,
+              }}
+              title="This number has multiple unconfirmed or abandoned orders"
+            >
+              ⚠️ Unconfirmed ({unconfirmedCount})
+            </span>
+          ) : orderCount > 1 ? (
             <span
               style={{
                 fontSize: "0.68rem",
@@ -2405,7 +2533,7 @@ function OrderRow({
             >
               ★ Repeat ({orderCount})
             </span>
-          )}
+          ) : null}
         </span>
         <small>{order.customer_phone}</small>
       </span>
@@ -2420,14 +2548,10 @@ function OrderRow({
           onChange={(event) => onStatusChange(event.target.value as OrderStatus)}
         >
           {Object.entries(statusLabels).map(([key, label]) => (
-            <option key={key} value={key}>{label}</option>
+            <option value={key} key={key}>{label}</option>
           ))}
         </select>
-      ) : (
-        <Button variant="ghost" size="icon" aria-label={`Open order ${order.order_number}`} onClick={onOpen}>
-          <ArrowRight />
-        </Button>
-      )}
+      ) : null}
     </article>
   );
-}
+                }
