@@ -24,6 +24,7 @@ import {
   Plus,
   Search,
   Settings2,
+  Share2,
   ShieldAlert,
   ShoppingBag,
   Sparkles,
@@ -1016,6 +1017,180 @@ export function VendorDashboard() {
       </main>
     );
     }
+
+  const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
+  const [dispatchImageUrl, setDispatchImageUrl] = useState<string | null>(null);
+
+  const generateDispatchGraphic = () => {
+    // Collect today's orders (or all non-cancelled orders if today is empty)
+    const todayStr = new Date().toISOString().slice(0, 10);
+    let targetOrders = orders.filter((o) => o.created_at.startsWith(todayStr) && o.status !== "cancelled");
+    if (!targetOrders.length) {
+      targetOrders = orders.filter((o) => o.status !== "cancelled").slice(0, 15);
+    }
+
+    if (!targetOrders.length) {
+      toast.error("No active orders found to generate a dispatch card.");
+      return;
+    }
+
+    const totalRevenue = targetOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+    const totalPackages = targetOrders.length;
+    const destinations = Array.from(new Set(targetOrders.map((o) => o.delivery_zone).filter(Boolean))).slice(0, 4);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // 1. Dark Luxury Background
+    const bgGradient = ctx.createLinearGradient(0, 0, 0, 1920);
+    bgGradient.addColorStop(0, "#090D16");
+    bgGradient.addColorStop(0.5, "#0E1726");
+    bgGradient.addColorStop(1, "#05080E");
+    ctx.fillStyle = bgGradient;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    // Subtle emerald radial glow top-right
+    const glow = ctx.createRadialGradient(900, 200, 50, 900, 200, 700);
+    glow.addColorStop(0, "rgba(16, 185, 129, 0.18)");
+    glow.addColorStop(1, "transparent");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 1080, 1000);
+
+    // 2. Header Brand Pill
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+    ctx.beginPath();
+    ctx.roundRect(80, 120, 920, 130, 65);
+    ctx.fill();
+
+    ctx.fillStyle = "#10B981";
+    ctx.beginPath();
+    ctx.arc(140, 185, 16, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = "bold 42px sans-serif";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(profile?.store_name || "Merchant Store", 180, 200);
+
+    ctx.font = "600 28px sans-serif";
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText("🛡️ Verified Merchant", 720, 198);
+
+    // 3. Date & Category Tag
+    const dateFormatted = new Date().toLocaleDateString("en-NG", {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    ctx.font = "600 32px sans-serif";
+    ctx.fillStyle = "#34D399";
+    ctx.fillText(`DAILY DISPATCH MANIFEST · ${dateFormatted.toUpperCase()}`, 80, 350);
+
+    // 4. Hero Headline
+    ctx.font = "800 84px sans-serif";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("Out For Delivery", 80, 460);
+
+    ctx.font = "400 36px sans-serif";
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText("All confirmed packages processed & moving with dispatch riders today.", 80, 525);
+
+    // 5. Stat Card Left (Packages)
+    ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
+    ctx.beginPath();
+    ctx.roundRect(80, 620, 440, 320, 28);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.font = "600 30px sans-serif";
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText("PACKAGES PACKED", 120, 700);
+
+    ctx.font = "900 110px sans-serif";
+    ctx.fillStyle = "#10B981";
+    ctx.fillText(String(totalPackages), 120, 840);
+
+    ctx.font = "500 28px sans-serif";
+    ctx.fillStyle = "#64748B";
+    ctx.fillText("Confirmed orders", 120, 890);
+
+    // 6. Stat Card Right (Volume)
+    ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
+    ctx.beginPath();
+    ctx.roundRect(560, 620, 440, 320, 28);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.stroke();
+
+    ctx.font = "600 30px sans-serif";
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText("TOTAL VALUE", 600, 700);
+
+    ctx.font = "800 68px sans-serif";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText(`₦${totalRevenue.toLocaleString()}`, 600, 830);
+
+    ctx.font = "500 28px sans-serif";
+    ctx.fillStyle = "#64748B";
+    ctx.fillText("Dispatched volume", 600, 890);
+
+    // 7. Destination Zones
+    if (destinations.length) {
+      ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+      ctx.beginPath();
+      ctx.roundRect(80, 990, 920, 180, 24);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.25)";
+      ctx.stroke();
+
+      ctx.font = "600 28px sans-serif";
+      ctx.fillStyle = "#34D399";
+      ctx.fillText("ACTIVE DESTINATIONS TODAY", 120, 1050);
+
+      ctx.font = "700 36px sans-serif";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(destinations.join("  ·  "), 120, 1115);
+    }
+
+    // 8. Trust Banner
+    ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
+    ctx.beginPath();
+    ctx.roundRect(80, 1220, 920, 280, 28);
+    ctx.fill();
+
+    ctx.font = "700 36px sans-serif";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillText("📦 Delivery & Transfer Notice", 120, 1290);
+
+    ctx.font = "400 30px sans-serif";
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText("Thank you for your business! Please keep your WhatsApp active", 120, 1350);
+    ctx.fillText("for dispatch rider arrival calls and doorstep confirmations.", 120, 1400);
+
+    // 9. Footer Watermark (The Viral Flywheel Hook)
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+    ctx.beginPath();
+    ctx.moveTo(80, 1680);
+    ctx.lineTo(1000, 1680);
+    ctx.stroke();
+
+    ctx.font = "bold 34px sans-serif";
+    ctx.fillStyle = "#10B981";
+    ctx.fillText("⚡ POWERED BY SENDCART", 80, 1750);
+
+    ctx.font = "400 30px sans-serif";
+    ctx.fillStyle = "#64748B";
+    ctx.fillText(`Shop catalog: ${window.location.origin}/s/${profile?.store_slug || ""}`, 80, 1800);
+
+    const dataUrl = canvas.toDataURL("image/png");
+    setDispatchImageUrl(dataUrl);
+    setDispatchModalOpen(true);
+  };
 
   const matchesOrderSearch = (order: OrderRecord) => `${order.customer_name} ${order.order_number} ${order.customer_phone}`.toLowerCase().includes(orderSearch.toLowerCase());
   const filteredOrders = orders.filter((order) => (orderFilter === "all" || order.status === orderFilter) && matchesOrderSearch(order));
