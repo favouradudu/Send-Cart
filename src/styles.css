@@ -814,25 +814,85 @@
 }
 
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
+  --background: #09090B;
+  --foreground: #FAFAF9;
+  --card: #18181B;
+  --card-foreground: #FAFAF9;
+  --popover: #18181B;
+  --popover-foreground: #FAFAF9;
+  --primary: #FAFAF9;
+  --primary-foreground: #09090B;
+  --secondary: #27272A;
+  --secondary-foreground: #FAFAF9;
+  --muted: #27272A;
+  --muted-foreground: #A1A1AA;
+  --accent: #27272A;
+  --accent-foreground: #FAFAF9;
   --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
+  --destructive-foreground: #FAFAF9;
+  --border: #27272A;
+  --input: #27272A;
+  --ring: #D4D4D8;
+  --sidebar: #18181B;
+  --sidebar-foreground: #FAFAF9;
+  --sidebar-primary: #FAFAF9;
+  --sidebar-primary-foreground: #09090B;
+  --sidebar-accent: #27272A;
+  --sidebar-accent-foreground: #FAFAF9;
+  --sidebar-border: #27272A;
+  --sidebar-ring: #D4D4D8;
+}
+
+/* Theme Toggle Button */
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.theme-toggle-btn:hover {
+  background: var(--muted);
+  border-color: var(--muted-foreground);
+}
+
+.theme-toggle-icon {
+  flex-shrink: 0;
+}
+
+/* Dark Mode Surface Overrides */
+.dark .small-business-note,
+.dark .plan-strip,
+.dark .theme-card,
+.dark .landing-feature-card,
+.dark .stat-block,
+.dark .auth-card,
+.dark .order-details-card {
+  background: var(--card) !important;
+  border-color: var(--border) !important;
+}
+
+.dark .storefront[data-theme="modern"],
+.dark .storefront[data-theme="bold"],
+.dark .storefront[data-theme="editorial"] {
+  --background: #09090B;
+  --foreground: #FAFAF9;
+}
+
+.dark .store-header,
+.dark .dashboard-topbar,
+.dark .landing-nav {
+  background: #09090B;
+  border-color: #27272A;
+}
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
