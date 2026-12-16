@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { SendCartLogo } from "@/components/SendCartLogo";
 import {
   ArrowDownRight,
@@ -341,11 +342,28 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           <a href="#our-note">Our note</a>
         </nav>
         <div className="store-header-actions">
-          <a className="dashboard-link" href="/dashboard">For sellers <ArrowUpRight aria-hidden="true" /></a>
-          <Button variant="ghost" size="icon" className="header-cart" aria-label={`Open shopping cart, ${itemCount} items`} onClick={() => { setOrder(null); setCheckoutStep("bag"); setCartOpen(true); }}>
+          <ThemeToggle />
+          <a
+            href="/dashboard"
+            className="dashboard-link"
+            aria-label="Vendor sign in"
+          >
+            <Store aria-hidden="true" />
+            <span>I’m a seller</span>
+          </a>
+          <button
+            className="bag-button"
+            onClick={() => setCartOpen(true)}
+            aria-label={`Shopping bag, ${cartCount} items`}
+          >
             <ShoppingBag aria-hidden="true" />
-            {itemCount > 0 && <span className="bag-count">{itemCount}</span>}
-          </Button>
+            <span>Bag</span>
+            {cartCount > 0 && (
+              <span className="bag-count" aria-hidden="true">
+                {cartCount}
+              </span>
+            )}
+          </button>
         </div>
       </header>
 
