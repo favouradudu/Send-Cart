@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SendCartLogo } from "@/components/SendCartLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { FeedbackModal } from "@/components/FeedbackModal";
 import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Smartphone, Store } from "lucide-react";
 
@@ -33,6 +34,7 @@ function LandingPage() {
           </Link>
         </div>
         <div className="landing-nav-actions">
+          <ThemeToggle />
           <Link to="/s/$storeSlug" params={{ storeSlug: "sendcart" }} className="landing-nav-link">
             See Example Store
           </Link>
