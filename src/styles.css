@@ -188,13 +188,21 @@
   width: 100%;
   aspect-ratio: 4/5;
   overflow: hidden;
-  border: 0;
+  border: 1px solid oklch(0.92 0.006 85);
+  border-radius: 8px;
   padding: 0;
   background: linear-gradient(90deg, var(--secondary) 0%, var(--muted) 50%, var(--secondary) 100%);
   background-size: 200% 100%;
   animation: card-shimmer 1.8s infinite ease-in-out;
   cursor: pointer;
   text-align: left;
+  box-shadow: 0 1px 3px -1px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.product-photo-button:hover {
+  border-color: oklch(0.82 0.012 85);
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.08);
 }
 
 .product-photo-button>img {
@@ -352,7 +360,16 @@
 .order-row>button { width:28px;height:28px; }
 .order-row>button svg { width:13px;height:13px; }
 .empty-dashboard-note { padding:22px 8px;color:var(--muted-foreground);font-size:10px; }
-.share-preview { padding:19px;border:1px solid var(--border); }
+.share-preview {
+  padding: 22px;
+  background: oklch(0.99 0.003 85);
+  border: 1px solid oklch(0.91 0.008 85);
+  border-radius: 12px;
+  box-shadow: 
+    0 1px 3px -1px rgba(0, 0, 0, 0.04),
+    0 4px 12px -2px rgba(0, 0, 0, 0.02),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+}
 .share-preview h2 { font-size:26px; }
 .share-preview>p:not(.eyebrow) { max-width:260px;color:var(--muted-foreground);font-size:10px;line-height:1.7; }
 .share-link-box>span { min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:9px; }
@@ -374,7 +391,17 @@
 .products-page-heading h2 { font-size:30px; }
 .products-page-heading h2 span,.orders-total { color:var(--muted-foreground);font-family:var(--font-sans);font-size:11px; }
 .products-page-heading>button { font-size:10px; }
-.product-editor { scroll-margin-top:20px;border:1px solid var(--border);padding:19px 21px; }
+.product-editor {
+  scroll-margin-top: 20px;
+  background: oklch(0.99 0.003 85);
+  border: 1px solid oklch(0.91 0.008 85);
+  border-radius: 12px;
+  padding: 22px 24px;
+  box-shadow: 
+    0 1px 3px -1px rgba(0, 0, 0, 0.04),
+    0 6px 16px -3px rgba(0, 0, 0, 0.025),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+}
 .product-editor-heading { display:flex;align-items:center;justify-content:space-between;margin-bottom:15px; }
 .product-editor-heading .eyebrow { margin:0 0 4px; }
 .product-editor-heading h3 { margin:0;font-family:var(--font-display);font-size:22px;font-weight:400; }
@@ -1418,10 +1445,14 @@
   flex-wrap: wrap;
   gap: 1rem;
   padding: 1.25rem 1.5rem;
-  background: var(--card, #ffffff);
-  border: 1px solid var(--border, #e5e0d8);
-  border-radius: 0.75rem;
-  margin-bottom: 0.5rem;
+  background: oklch(0.99 0.003 85);
+  border: 1px solid oklch(0.91 0.008 85);
+  border-radius: 12px;
+  box-shadow: 
+    0 1px 3px -1px rgba(0, 0, 0, 0.04),
+    0 4px 12px -2px rgba(0, 0, 0, 0.02),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+  margin-bottom: 0.75rem;
 }
 
 .merchant-id-display {
@@ -1705,9 +1736,24 @@
 .order-summary-card,
 .order-destination-card,
 .order-tracking-card {
-  border: 1px solid var(--border);
-  padding: 20px;
-  background: var(--card);
+  background: oklch(0.99 0.003 85);
+  border: 1px solid oklch(0.91 0.008 85);
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 
+    0 1px 2px -1px rgba(0, 0, 0, 0.04),
+    0 4px 12px -2px rgba(0, 0, 0, 0.02),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+}
+
+.order-details-card {
+  background: oklch(0.99 0.003 85);
+  border: 1px solid oklch(0.91 0.008 85);
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.8);
 }
 
 .card-section-title {
@@ -2162,10 +2208,27 @@
 }
 
 .landing-feature-card {
-  padding: 24px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  padding: 26px 24px;
+  background: oklch(0.99 0.003 85);
+  border: 1px solid oklch(0.91 0.008 85);
+  border-radius: 14px;
+  box-shadow: 
+    0 1px 2px -1px rgba(0, 0, 0, 0.04),
+    0 4px 12px -2px rgba(0, 0, 0, 0.025),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
+  transition: 
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease;
+}
+
+.landing-feature-card:hover {
+  border-color: oklch(0.82 0.012 85);
+  transform: translateY(-2px);
+  box-shadow: 
+    0 4px 16px -2px rgba(0, 0, 0, 0.06),
+    0 12px 28px -4px rgba(0, 0, 0, 0.04),
+    inset 0 1px 0 0 rgba(255, 255, 255, 1);
 }
 
 .landing-feature-icon {
