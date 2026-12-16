@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { SendCartLogo } from "@/components/SendCartLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { FeedbackModal } from "@/components/FeedbackModal";
 import { verifyPaystackUpgrade } from "@/lib/paystack.functions";
 import { QRCodeSVG } from "qrcode.react";
