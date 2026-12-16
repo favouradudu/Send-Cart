@@ -145,8 +145,19 @@
 .signature-location { margin-left:10px;padding-left:12px;border-left:1px solid var(--border);font-weight:400;color:var(--muted-foreground); }
 .eyebrow { display:flex;align-items:center;gap:8px;color:var(--muted-foreground);font-size:9px;line-height:1.5;text-transform:uppercase;letter-spacing:.1em;font-weight:600; }
 .eyebrow>span:first-child { width:17px;height:1px;background:currentColor; }
-.editorial-copy h1,.section-intro h2,.small-business-note h2,.auth-card h1 { font-family:var(--font-display);font-weight:400;letter-spacing:0; }
-.editorial-copy h1 { margin:19px 0 13px;font-size:clamp(52px,6.4vw,88px);line-height:.96; }
+.editorial-copy h1,.section-intro h2,.small-business-note h2,.auth-card h1 { 
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.editorial-copy h1 { 
+  margin: 19px 0 13px;
+  font-size: clamp(48px, 6vw, 84px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
 .editorial-copy h1 em,.section-intro h2 em,.small-business-note h2 em,.auth-card h1 em { font-weight:400; }
 .editorial-copy h1 em,.section-intro h2 em,.small-business-note h2 em { color:oklch(.47 .07 145); }
 .hero-description { max-width:355px;font-size:13px;line-height:1.8;color:var(--muted-foreground); }
@@ -225,6 +236,24 @@
 .product-category { color:var(--muted-foreground);font-size:8px;text-transform:uppercase;letter-spacing:.08em; }
 .product-details h3 { margin:5px 0 0;font-family:var(--font-display);font-size:17px;font-weight:400;line-height:1.12; }
 .product-price { display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap;font-size:10px;font-weight:600; }
+
+/* INSTITUTIONAL TABULAR NUMERIC TOKENS & ALIGNMENT */
+.price-display,
+.stat-number,
+.order-amount,
+.product-price,
+.order-total,
+.stat-block > strong,
+.cart-line-info > strong,
+.delivery-summary strong,
+.pill-price-wrap strong,
+.cost-row strong,
+.total-row strong,
+.variant-picker-details .price {
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+}
+
 .product-price del { color:var(--muted-foreground);font-size:8px;font-weight:400; }
 .product-variants { display:flex;align-items:center;gap:5px;margin-top:9px; }
 .product-variants>span { min-width:21px;height:20px;display:grid;place-items:center;border:1px solid var(--border);padding:0 5px;color:var(--muted-foreground);font-size:8px; }
@@ -335,7 +364,7 @@
 .stat-block { min-height:121px;padding:20px 22px; }
 .stat-block+ .stat-block { border-left:1px solid var(--border); }
 .stat-block>span { color:var(--muted-foreground);font-size:10px; }
-.stat-block>strong { display:block;margin-top:5px;font-family:var(--font-display);font-size:35px;font-weight:400;line-height:1; }
+.stat-block>strong { display:block;margin-top:5px;font-family:var(--font-display);font-size:35px;font-weight:400;line-height:1;letter-spacing:-0.025em;font-variant-numeric:tabular-nums lining-nums; }
 .stat-block>strong small { color:var(--muted-foreground);font-family:var(--font-sans);font-size:11px; }
 .stat-block>p { margin:7px 0 0;color:var(--muted-foreground);font-size:9px; }
 .dashboard-overview-columns { display:grid;grid-template-columns:1.4fr .8fr;gap:27px;margin-top:27px; }
@@ -352,7 +381,7 @@
 .order-reference,.order-customer { display:flex;flex-direction:column;gap:4px;font-weight:600; }
 .order-reference small,.order-customer small { color:var(--muted-foreground);font-size:9px;font-weight:400; }
 .order-zone { color:var(--muted-foreground);font-size:9px; }
-.order-total { white-space:nowrap;font-size:10px; }
+.order-total { white-space:nowrap;font-size:10px;font-variant-numeric:tabular-nums lining-nums;letter-spacing:-0.02em; }
 .order-status { display:inline-flex;width:max-content;max-width:100%;padding:5px 7px;background:var(--secondary);font-size:8px;white-space:nowrap; }
 .status-paid { background:oklch(.94 .035 150);color:oklch(.38 .08 150); }
 .status-dispatched { background:oklch(.94 .025 76);color:oklch(.43 .07 65); }
@@ -2126,11 +2155,12 @@
 
 .landing-title {
   font-family: var(--font-display);
-  font-size: clamp(34px, 5.5vw, 56px);
-  line-height: 1.1;
-  font-weight: 400;
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  text-wrap: balance;
   margin-bottom: 20px;
-  letter-spacing: -0.02em;
 }
 
 .landing-title em {
