@@ -69,7 +69,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [category, setCategory] = useState("All items");
   const [searchQuery, setSearchQuery] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
-  const [checkoutStep, setCheckoutStep] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState<"bag" | "delivery">("bag");
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [pickerProduct, setPickerProduct] = useState<ShopProduct | null>(null);
   const [pickerVariant, setPickerVariant] = useState<string>("");
@@ -353,14 +353,14 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           </a>
           <button
             className="bag-button"
-            onClick={() => setCartOpen(true)}
-            aria-label={`Shopping bag, ${cartCount} items`}
+            onClick={() => { setOrder(null); setCheckoutStep("bag"); setCartOpen(true); }}
+            aria-label={`Shopping bag, ${itemCount} items`}
           >
             <ShoppingBag aria-hidden="true" />
             <span>Bag</span>
-            {cartCount > 0 && (
+            {itemCount > 0 && (
               <span className="bag-count" aria-hidden="true">
-                {cartCount}
+                {itemCount}
               </span>
             )}
           </button>
