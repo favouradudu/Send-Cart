@@ -1281,6 +1281,7 @@ export function VendorDashboard() {
         </a>
         <span className="dashboard-store-label"><Store /> {profile.store_name}<span className="dashboard-status"><BadgeCheck /> Shop is open</span></span>
         <div className="dashboard-top-actions">
+          <ThemeToggle />
           {isAdminUser && (
             <Button asChild variant="outline" className="border-amber-500/40 bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 text-xs font-semibold gap-1.5 h-9">
               <a href="/admin">
