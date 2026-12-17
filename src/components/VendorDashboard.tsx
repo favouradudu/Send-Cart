@@ -999,8 +999,8 @@ export function VendorDashboard() {
               asChild
               style={{ marginTop: "12px" }}
             >
-              <a href="https://mail.google.com" target="_blank" rel="noopener noreferrer">
-                Open Gmail <ExternalLink style={{ marginLeft: "6px", width: "13px", height: "13px" }} />
+              <a href={`mailto:${email.trim()}`}>
+                Open Email App <Mail style={{ marginLeft: "6px", width: "13px", height: "13px" }} />
               </a>
             </Button>
 
