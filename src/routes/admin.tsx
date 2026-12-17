@@ -239,8 +239,11 @@ function AdminOfficeRoute() {
     const handleGoogleSignIn = async () => {
     setAuthLoading(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin + "/admin",
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/admin`,
+        },
       });
       if (error) throw error;
     } catch (err: any) {
