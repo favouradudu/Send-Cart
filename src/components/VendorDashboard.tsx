@@ -201,6 +201,7 @@ export function VendorDashboard() {
   
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [awaitingEmailConfirm, setAwaitingEmailConfirm] = useState(false);
   const [isAdminUser, setIsAdminUser] = useState(false);
@@ -1036,7 +1037,39 @@ export function VendorDashboard() {
           <Button variant="outline" className="social-login-button" disabled={authBusy} onClick={() => void socialSignIn("google")}><GoogleMark /> Continue with Google</Button>
           <div className="form-divider"><span>or with your email</span></div>
           <label htmlFor="vendor-email">Email address</label><Input id="vendor-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
-          <label htmlFor="vendor-password">Password</label><Input id="vendor-password" type="password" autoComplete={authMode === "signin" ? "current-password" : "new-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void signIn(); }} />
+          <label htmlFor="vendor-password">Password</label>
+          <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+            <Input
+              id="vendor-password"
+              type={showPassword ? "text" : "password"}
+              autoComplete={authMode === "signin" ? "current-password" : "new-password"}
+              placeholder="At least 6 characters"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void signIn();
+              }}
+              style={{ paddingRight: "40px" }}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              style={{
+                position: "absolute",
+                right: "10px",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                color: "var(--muted-foreground)",
+                display: "grid",
+                placeItems: "center",
+                padding: "4px",
+              }}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
           <Button className="auth-submit" disabled={authBusy || !email.trim() || password.length < 6} onClick={() => void signIn()}>{authBusy ? "One moment…" : authMode === "signin" ? "Sign in" : "Create my shop"} <ArrowRight /></Button>
           <p className="auth-switch">{authMode === "signin" ? "New around here?" : "Already have an account?"} <button onClick={() => setAuthMode(authMode === "signin" ? "signup" : "signin")}>{authMode === "signin" ? "Open your shop" : "Sign in"}</button></p>
           <p className="auth-footnote">Your customers browse without an account. You keep every payment directly.</p>
