@@ -1139,7 +1139,7 @@
 .storefront[data-theme="modern"] .editorial-copy h1 em,
 .storefront[data-theme="modern"] .section-intro h2 em,
 .storefront[data-theme="modern"] .small-business-note h2 em {
-  color: var(--primary);
+  color: #F97316; /* SendCart Commercial Orange */
   font-style: normal;
 }
 
