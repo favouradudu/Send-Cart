@@ -612,10 +612,12 @@ export function VendorDashboard() {
     }
   };
 
-  const socialSignIn = async (provider: "google") => {
+    const socialSignIn = async (provider: "google") => {
     setAuthBusy(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin });
+      const { error } = await lovable.auth.signInWithOAuth(provider, {
+        redirect_uri: `${window.location.origin}/auth/callback`,
+      });
       if (error) throw error;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "We couldn’t sign you in.");
