@@ -621,11 +621,14 @@ export function VendorDashboard() {
     }
   };
 
-    const socialSignIn = async (provider: "google") => {
+  const socialSignIn = async (provider: "google") => {
     setAuthBusy(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth(provider, {
-        redirect_uri: `${window.location.origin}/auth/callback`,
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
       });
       if (error) throw error;
     } catch (error) {
@@ -633,7 +636,7 @@ export function VendorDashboard() {
       setAuthBusy(false);
     }
   };
-
+  
   const signOut = async () => {
     await supabase.auth.signOut();
     setUserId(null);
