@@ -591,12 +591,20 @@ export function VendorDashboard() {
     setAuthBusy(true);
     try {
       if (authMode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: { emailRedirectTo: `${window.location.origin}/dashboard` },
         });
         if (error) throw error;
+
+        // If email verification is disabled or session was returned immediately, log straight into the shop!
+        if (data?.session) {
+          setUserId(data.session.user.id);
+          toast.success("Welcome! Your shop is ready.");
+          return;
+        }
+
         setAwaitingEmailConfirm(true);
         toast.success("Verification link sent! Check your inbox.");
       } else {
