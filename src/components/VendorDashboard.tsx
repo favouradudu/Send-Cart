@@ -218,6 +218,8 @@ export function VendorDashboard() {
   const [dispatchOrderModal, setDispatchOrderModal] = useState<OrderRecord | null>(null);
   const [dispatchRiderPhone, setDispatchRiderPhone] = useState("");
   const [dispatchWaybillNote, setDispatchWaybillNote] = useState("");
+  const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
+  const [dispatchImageUrl, setDispatchImageUrl] = useState<string | null>(null);
   
   const [draftProduct, setDraftProduct] = useState({
     name: "",
@@ -565,7 +567,7 @@ export function VendorDashboard() {
       }
 
       profiles[phoneKey].total += 1;
-      if (ord.status === "confirmed" || ord.status === "delivered" || ord.status === "dispatched") {
+      if (ord.status === "paid" || (ord.status as string) === "confirmed" || ord.status === "delivered" || ord.status === "dispatched") {
         profiles[phoneKey].confirmed += 1;
       } else if (ord.status === "pending_confirmation" || ord.status === "cancelled") {
         profiles[phoneKey].pendingOrCancelled += 1;
@@ -1040,9 +1042,6 @@ export function VendorDashboard() {
       </main>
     );
     }
-
-  const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
-  const [dispatchImageUrl, setDispatchImageUrl] = useState<string | null>(null);
 
   const generateDispatchGraphic = () => {
     // Collect today's orders (or all non-cancelled orders if today is empty)
