@@ -1004,16 +1004,47 @@ export function VendorDashboard() {
               </a>
             </Button>
 
-            <Button
+             <Button
               variant="outline"
               className="social-login-button"
               style={{ marginTop: "10px" }}
-              onClick={() => {
-                setAwaitingEmailConfirm(false);
-                setAuthMode("signin");
+              disabled={authBusy}
+              onClick={async () => {
+                setAuthBusy(true);
+                try {
+                  // 1. Check if the user already confirmed via link in another tab/window
+                  const { data: userData } = await supabase.auth.getUser();
+                  if (userData?.user) {
+                    setUserId(userData.user.id);
+                    setAwaitingEmailConfirm(false);
+                    toast.success("Email confirmed! Welcome to your dashboard.");
+                    return;
+                  }
+
+                  // 2. If session isn't cached yet, attempt sign-in with the password they entered during signup
+                  if (password) {
+                    const { data, error } = await supabase.auth.signInWithPassword({
+                      email: email.trim(),
+                      password,
+                    });
+                    if (!error && data?.user) {
+                      setUserId(data.user.id);
+                      setAwaitingEmailConfirm(false);
+                      toast.success("Welcome back to your shop.");
+                      return;
+                    }
+                  }
+
+                  toast.info("Account not verified yet. Please check your inbox or spam folder.");
+                } catch {
+                  setAwaitingEmailConfirm(false);
+                  setAuthMode("signin");
+                } finally {
+                  setAuthBusy(false);
+                }
               }}
             >
-              I’ve confirmed my email · Sign in
+              {authBusy ? "Checking status…" : "I’ve confirmed my email · Enter Store"}
             </Button>
 
             <p className="auth-switch" style={{ marginTop: "20px" }}>
