@@ -875,7 +875,6 @@
 .dark .theme-card,
 .dark .landing-feature-card,
 .dark .stat-block,
-.dark .auth-card,
 .dark .order-details-card {
   background: var(--card) !important;
   border-color: var(--border) !important;
