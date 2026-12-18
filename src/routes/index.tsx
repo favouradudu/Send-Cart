@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { SendCartLogo } from "@/components/SendCartLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FeedbackModal } from "@/components/FeedbackModal";
-import { ArrowRight, CheckCircle2, ShieldCheck, Sparkles, Smartphone, Store } from "lucide-react";
+import { ArrowRight, CheckCircle2, ShieldCheck, Smartphone, Store } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -47,8 +47,7 @@ function LandingPage() {
       {/* Hero Section */}
       <main className="landing-hero">
         <div className="landing-pill">
-          <Sparkles size={14} />
-          <span>Made for Nigerian Instagram & WhatsApp Sellers</span>
+          <span>MADE FOR NIGERIA INSTAGRAM & WHATSAPP SELLERS</span>
         </div>
 
         <h1 className="landing-title">
