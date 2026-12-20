@@ -167,11 +167,16 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     if (product.stock < 1) return;
     const variant = chosenVariant ?? selectedVariants[product.id] ?? product.variants[0] ?? "One size";
     setCart((current) => {
-      const existing = current.find((line) => line.product.id === product.id && line.variant === variant);
-      if (existing && existing.quantity >= product.stock) {
+      const totalInCart = current
+        .filter((line) => line.product.id === product.id)
+        .reduce((sum, line) => sum + line.quantity, 0);
+
+      if (totalInCart >= product.stock) {
         toast.error("That’s all we have in stock.");
         return current;
       }
+
+      const existing = current.find((line) => line.product.id === product.id && line.variant === variant);
       return existing
         ? current.map((line) =>
             line.product.id === product.id && line.variant === variant
@@ -200,17 +205,22 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   };
 
   const changeQuantity = (line: CartLine, delta: number) => {
-    setCart((current) =>
-      current
+    setCart((current) => {
+      const otherVariantsQty = current
+        .filter((row) => row.product.id === line.product.id && row.variant !== line.variant)
+        .reduce((sum, row) => sum + row.quantity, 0);
+      const maxAllowedForThisLine = Math.max(0, line.product.stock - otherVariantsQty);
+
+      return current
         .map((row) =>
           row.product.id === line.product.id && row.variant === line.variant
-            ? { ...row, quantity: Math.min(row.product.stock, row.quantity + delta) }
+            ? { ...row, quantity: Math.min(maxAllowedForThisLine, row.quantity + delta) }
             : row,
         )
-        .filter((row) => row.quantity > 0),
-    );
+        .filter((row) => row.quantity > 0);
+    });
   };
-
+  
   const placeOrder = async () => {
     if (submittingOrder) return;
     if (!customerName.trim() || customerPhone.replace(/\D/g, "").length < 8 || !deliveryAddress.trim() || cart.length === 0) {
@@ -236,8 +246,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         };
         setProducts((current) =>
           current.map((product) => {
-            const purchased = cart.find((line) => line.product.id === product.id);
-            return purchased ? { ...product, stock: Math.max(0, product.stock - purchased.quantity) } : product;
+            const totalPurchased = cart
+              .filter((line) => line.product.id === product.id)
+              .reduce((sum, line) => sum + line.quantity, 0);
+            return totalPurchased > 0
+              ? { ...product, stock: Math.max(0, product.stock - totalPurchased) }
+              : product;
           }),
         );
       } else {
@@ -845,7 +859,11 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                             size="icon"
                             variant="outline"
                             aria-label={`Add one ${line.product.name}`}
-                            disabled={line.quantity >= line.product.stock}
+                            disabled={
+                              cart
+                                .filter((item) => item.product.id === line.product.id)
+                                .reduce((sum, item) => sum + item.quantity, 0) >= line.product.stock
+                            }
                             onClick={() => changeQuantity(line, 1)}
                           >
                             <Plus />
