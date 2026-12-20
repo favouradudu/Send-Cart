@@ -905,6 +905,11 @@
 .dark .storefront[data-theme="editorial"] {
   --background: #09090B;
   --foreground: #FAFAF9;
+  --card: #18181B;
+  --card-foreground: #FAFAF9;
+  --muted: #27272A;
+  --muted-foreground: #A1A1AA;
+  --border: #27272A;
 }
 
 .dark .store-header,
