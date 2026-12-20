@@ -160,7 +160,7 @@
   text-wrap: balance;
 }
 .editorial-copy h1 em,.section-intro h2 em,.small-business-note h2 em,.auth-card h1 em { font-weight:400; }
-.editorial-copy h1 em,.section-intro h2 em,.small-business-note h2 em { color:oklch(.47 .07 145); }
+.editorial-copy h1 em,.section-intro h2 em,.small-business-note h2 em { color: #F97316; }
 .hero-description { max-width:355px;font-size:13px;line-height:1.8;color:var(--muted-foreground); }
 .text-arrow-link { display:inline-flex;align-items:center;gap:15px;margin-top:23px;padding-bottom:7px;border-bottom:1px solid var(--foreground);font-size:11px;font-weight:600;text-decoration:none;color:var(--foreground); }
 .text-arrow-link svg { width:15px;height:15px;transition:transform .2s; }
@@ -350,7 +350,7 @@
 .dashboard-welcome { display:flex;align-items:end;justify-content:space-between;max-width:1280px;margin:auto;padding:49px clamp(22px,5vw,68px) 28px; }
 .dashboard-welcome .eyebrow { margin:0 0 13px; }
 .dashboard-welcome h1 { margin:0;font-family:var(--font-display);font-size:42px;font-weight:400;line-height:1.05; }
-.dashboard-welcome h1 em { color:oklch(.47 .07 145); }
+.dashboard-welcome h1 em { color: #F97316; }
 .dashboard-welcome-note { margin:9px 0 0;color:var(--muted-foreground);font-size:11px; }
 .share-shop-button { height:37px;gap:8px;font-size:10px; }
 .share-shop-button svg { width:14px;height:14px; }
