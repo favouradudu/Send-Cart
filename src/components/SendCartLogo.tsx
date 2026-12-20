@@ -27,7 +27,7 @@ export function SendCartIcon({
   variant?: "light" | "dark";
   className?: string;
 }) {
-  const topColor = variant === "dark" ? "#FFFFFF" : "#18181B";
+  const topColor = variant === "dark" ? "#FFFFFF" : "var(--foreground, currentColor)";
   const bottomColor = "#F97316"; // Vibrant Nigerian Commercial Orange
 
   return (
@@ -67,7 +67,7 @@ export function SendCartLogo({
       ? { icon: size, font: Math.round(size * 0.78), gap: Math.round(size * 0.3) }
       : SIZE_MAP[size] || SIZE_MAP.md;
 
-  const sendColor = variant === "dark" ? "#FFFFFF" : "#18181B";
+  const sendColor = variant === "dark" ? "#FFFFFF" : "var(--foreground, currentColor)";
   const cartColor = "#F97316";
 
   const content = (
