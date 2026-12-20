@@ -17,6 +17,7 @@ import {
   Eye,
   EyeOff,
   Instagram,
+  Lock,
   LogOut,
   Mail,
   Minus,
@@ -27,6 +28,7 @@ import {
   Settings2,
   Share2,
   ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Store,
@@ -191,7 +193,7 @@ export function VendorDashboard() {
     }
   }, []);
 
-  const [authMode, setAuthMode] = useState<VendorAuthMode>(() => {
+    const [authMode, setAuthMode] = useState<"signin" | "signup" | "forgot">(() => {
     if (typeof window !== "undefined") {
       const mode = new URLSearchParams(window.location.search).get("mode");
       if (mode === "signup") return "signup";
@@ -204,6 +206,11 @@ export function VendorDashboard() {
   const [showPassword, setShowPassword] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [awaitingEmailConfirm, setAwaitingEmailConfirm] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [isEmailConfirmed, setIsEmailConfirmed] = useState<boolean>(true);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [updatingPassword, setUpdatingPassword] = useState(false);
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [profile, setProfile] = useState<ShopProfile | null>(null);
   const [products, setProducts] = useState<ShopProduct[]>([]);
@@ -436,14 +443,20 @@ export function VendorDashboard() {
     }
   };
   
-    useEffect(() => {
+      useEffect(() => {
     let active = true;
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active || (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED")) return;
       setUserId(session?.user.id ?? null);
+      setUserEmail(session?.user.email ?? null);
+      setIsEmailConfirmed(Boolean(session?.user.email_confirmed_at));
     });
     void supabase.auth.getUser().then(({ data }) => {
-      if (active) setUserId(data.user?.id ?? null);
+      if (active && data.user) {
+        setUserId(data.user.id);
+        setUserEmail(data.user.email ?? null);
+        setIsEmailConfirmed(Boolean(data.user.email_confirmed_at));
+      }
     });
     return () => {
       active = false;
@@ -598,9 +611,24 @@ export function VendorDashboard() {
         });
         if (error) throw error;
 
-        // If email verification is disabled or session was returned immediately, log straight into the shop!
+        // Day 1 Activation: Immediate session entry
         if (data?.session) {
           setUserId(data.session.user.id);
+          setUserEmail(data.session.user.email ?? email.trim());
+          setIsEmailConfirmed(Boolean(data.session.user.email_confirmed_at));
+          toast.success("Welcome! Your shop is ready.");
+          return;
+        }
+
+        // Automatic fallback: Try instant login with the password just created
+        const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (!loginError && loginData?.user) {
+          setUserId(loginData.user.id);
+          setUserEmail(loginData.user.email ?? email.trim());
+          setIsEmailConfirmed(Boolean(loginData.user.email_confirmed_at));
           toast.success("Welcome! Your shop is ready.");
           return;
         }
@@ -612,10 +640,32 @@ export function VendorDashboard() {
         if (error) throw error;
         const { data } = await supabase.auth.getUser();
         setUserId(data.user?.id ?? null);
+        setUserEmail(data.user?.email ?? null);
+        setIsEmailConfirmed(Boolean(data.user?.email_confirmed_at));
         toast.success("Welcome back to your shop.");
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "We couldn’t sign you in.");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const sendPasswordReset = async () => {
+    if (!email.trim()) {
+      toast.error("Enter your email address to receive a reset link.");
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/dashboard`,
+      });
+      if (error) throw error;
+      toast.success(`Password reset link sent to ${email.trim()}. Check your email.`);
+      setAuthMode("signin");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not send password reset link.");
     } finally {
       setAuthBusy(false);
     }
@@ -1068,6 +1118,46 @@ export function VendorDashboard() {
       );
     }
 
+        if (authMode === "forgot") {
+      return (
+        <main className="auth-page">
+          <a href="/" className="auth-back-link"><ArrowRight className="back-arrow" /> Back to the shop</a>
+          <div className="auth-card">
+            <span className="auth-monogram">S</span>
+            <p className="eyebrow">Account recovery</p>
+            <h1>Reset password.</h1>
+            <p className="auth-description">Enter your registered email address and we’ll send you an instant reset link.</p>
+            <label htmlFor="vendor-email">Email address</label>
+            <Input
+              id="vendor-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") void sendPasswordReset();
+              }}
+            />
+            <Button
+              className="auth-submit"
+              disabled={authBusy || !email.trim()}
+              onClick={() => void sendPasswordReset()}
+            >
+              {authBusy ? "Sending link…" : "Send recovery link"} <ArrowRight />
+            </Button>
+            <p className="auth-switch">
+              Remembered your credentials?{" "}
+              <button type="button" onClick={() => setAuthMode("signin")}>
+                Back to sign in
+              </button>
+            </p>
+            <p className="auth-footnote">Recovery links remain active for 60 minutes.</p>
+          </div>
+        </main>
+      );
+    }
+
     return (
       <main className="auth-page">
         <a href="/" className="auth-back-link"><ArrowRight className="back-arrow" /> Back to the shop</a>
@@ -1079,7 +1169,18 @@ export function VendorDashboard() {
           <Button variant="outline" className="social-login-button" disabled={authBusy} onClick={() => void socialSignIn("google")}><GoogleMark /> Continue with Google</Button>
           <div className="form-divider"><span>or with your email</span></div>
           <label htmlFor="vendor-email">Email address</label><Input id="vendor-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
-          <label htmlFor="vendor-password">Password</label>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "10px 0 6px" }}>
+            <label htmlFor="vendor-password" style={{ margin: 0 }}>Password</label>
+            {authMode === "signin" && (
+              <button
+                type="button"
+                className="forgot-password-link"
+                onClick={() => setAuthMode("forgot")}
+              >
+                Forgot password?
+              </button>
+            )}
+          </div>
           <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
             <Input
               id="vendor-password"
@@ -1783,6 +1884,47 @@ export function VendorDashboard() {
                     </div>
                   </div>
 
+                  {/* === Day 2+ Progressive Verification Banner (Only if unverified) === */}
+                  {!isEmailConfirmed && userEmail && (
+                    <div className="account-security-banner">
+                      <div className="security-banner-info">
+                        <div className="security-banner-icon">
+                          <ShieldAlert />
+                        </div>
+                        <div>
+                          <h4>Add a verified recovery email</h4>
+                          <p>
+                            Verify <strong>{userEmail}</strong> so you can easily restore your catalog, orders, and shop link if you ever switch devices.
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="security-verify-btn"
+                        disabled={resendingVerification}
+                        onClick={async () => {
+                          setResendingVerification(true);
+                          try {
+                            const { error } = await supabase.auth.resend({
+                              type: "signup",
+                              email: userEmail,
+                              options: { emailRedirectTo: `${window.location.origin}/dashboard` },
+                            });
+                            if (error) throw error;
+                            toast.success(`Verification email sent to ${userEmail}`);
+                          } catch (err) {
+                            toast.error(err instanceof Error ? err.message : "Failed to send verification email.");
+                          } finally {
+                            setResendingVerification(false);
+                          }
+                        }}
+                      >
+                        {resendingVerification ? "Sending…" : "Send verification link"}
+                      </Button>
+                    </div>
+                  )}
+
                   {/* === Store Vibe & Aesthetics Preset Selector === */}
                   <section className="settings-group theme-setting-group">
                     <div className="settings-group-title">
@@ -2171,6 +2313,72 @@ export function VendorDashboard() {
                       <a className="text-link" href={storeLink} target="_blank" rel="noreferrer">
                         Open your shop <ExternalLink />
                       </a>
+                    </section>
+
+                    {/* === Account & Credentials Security Card === */}
+                    <section className="settings-group security-settings-group">
+                      <div className="settings-group-title">
+                        <Lock />
+                        <div>
+                          <h3>Account & Session Security</h3>
+                          <p>Your authenticated vendor session and recovery channel.</p>
+                        </div>
+                      </div>
+
+                      <div className="security-status-row">
+                        <div>
+                          <span className="security-row-label">Primary Login Email</span>
+                          <p className="security-email-display">{userEmail || "Authenticated vendor"}</p>
+                        </div>
+                        <span className={`security-badge ${isEmailConfirmed ? "is-verified" : "is-pending"}`}>
+                          {isEmailConfirmed ? (
+                            <>
+                              <ShieldCheck className="h-3 w-3" /> Verified Recovery
+                            </>
+                          ) : (
+                            <>
+                              <ShieldAlert className="h-3 w-3" /> Unconfirmed Recovery
+                            </>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="security-password-field">
+                        <label htmlFor="settings-update-password">Update Password</label>
+                        <div className="security-password-input-row">
+                          <Input
+                            id="settings-update-password"
+                            type="password"
+                            placeholder="New password (at least 6 characters)"
+                            value={newPassword}
+                            onChange={(event) => setNewPassword(event.target.value)}
+                          />
+                          <Button
+                            variant="outline"
+                            disabled={updatingPassword || newPassword.length < 6}
+                            onClick={async () => {
+                              setUpdatingPassword(true);
+                              try {
+                                const { error } = await supabase.auth.updateUser({ password: newPassword });
+                                if (error) throw error;
+                                toast.success("Password updated successfully.");
+                                setNewPassword("");
+                              } catch (err) {
+                                toast.error(err instanceof Error ? err.message : "Failed to update password.");
+                              } finally {
+                                setUpdatingPassword(false);
+                              }
+                            }}
+                          >
+                            {updatingPassword ? "Saving…" : "Update"}
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="security-trust-footnote">
+                        <Lock className="h-3 w-3" />
+                        <span>Encrypted session · Non-custodial storage</span>
+                      </div>
                     </section>
                   </div>
                 </div>
