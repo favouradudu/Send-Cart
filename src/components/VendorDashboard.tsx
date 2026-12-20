@@ -1113,7 +1113,7 @@ export function VendorDashboard() {
             </button>
           </div>
           <Button className="auth-submit" disabled={authBusy || !email.trim() || password.length < 6} onClick={() => void signIn()}>{authBusy ? "One moment…" : authMode === "signin" ? "Sign in" : "Create my shop"} <ArrowRight /></Button>
-          <p className="auth-switch">{authMode === "signin" ? "New around here?" : "Already have an account?"} <button onClick={() => setAuthMode(authMode === "signin" ? "signup" : "signin")}>{authMode === "signin" ? "Open your shop" : "Sign in"}</button></p>
+          <p className="auth-switch">{authMode === "signin" ? "New around here?" : "Already have an account?"} <button onClick={() => setAuthMode(authMode === "signin" ? "signup" : "signin")}>{authMode === "signin" ? "Create your shop" : "Sign in"}</button></p>
           <p className="auth-footnote">Your customers browse without an account. You keep every payment directly.</p>
         </div>
       </main>
