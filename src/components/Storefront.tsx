@@ -80,6 +80,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [whatsAppUrl, setWhatsAppUrl] = useState<string>("");
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [isLoading, setIsLoading] = useState(() => storeSlug !== DEMO_SLUG);
+  const [notFound, setNotFound] = useState(false);
   const [accountCopied, setAccountCopied] = useState(false);
 
   const isDemo = storeSlug === DEMO_SLUG;
@@ -96,6 +97,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       if (isDemo) {
         setProfile(DEMO_PROFILE);
         setProducts(DEMO_PRODUCTS);
+        setNotFound(false);
         setIsLoading(false);
         return;
       }
@@ -107,10 +109,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           .maybeSingle();
         if (!active) return;
         if (!shop) {
+          setNotFound(true);
           setProducts([]);
           setIsLoading(false);
           return;
         }
+        setNotFound(false);
         const { data: catalog } = await supabase
           .from("products")
           .select("*")
@@ -328,7 +332,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     }
   };
 
-  const goToOrder = () => {
+    const goToOrder = () => {
     setOrder(null);
     setCart([]);
     setCustomerName("");
@@ -336,6 +340,100 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     setCheckoutStep("bag");
     setCartOpen(false);
   };
+
+  if (notFound) {
+    return (
+      <div
+        className="storefront min-h-screen bg-background text-foreground flex flex-col"
+        data-theme="modern"
+      >
+        <header className="store-header">
+          <a href="/" aria-label="SendCart home" style={{ textDecoration: "none" }}>
+            <SendCartLogo size="md" variant="light" />
+          </a>
+          <div className="store-header-actions">
+            <ThemeToggle />
+            <a
+              href="/dashboard"
+              className="dashboard-link"
+              aria-label="Vendor sign in"
+            >
+              <Store aria-hidden="true" />
+              <span>I’m a seller</span>
+            </a>
+          </div>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center px-4 py-16">
+          <div className="max-w-md w-full text-center space-y-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted/60 text-muted-foreground border border-border mx-auto">
+              <Store className="w-8 h-8 opacity-80" aria-hidden="true" />
+            </div>
+
+            <div className="space-y-2">
+              <p className="eyebrow" style={{ justifyContent: "center" }}>
+                <span>404 · STORE NOT FOUND</span>
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                This shop is unavailable
+              </h1>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                We couldn’t find an active store at{" "}
+                <code className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">
+                  /s/{storeSlug}
+                </code>
+                . The link may have been mistyped or the merchant may have updated their handle.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <Button asChild className="w-full sm:w-auto">
+                <a href="/">Go to SendCart Home</a>
+              </Button>
+              <Button asChild variant="outline" className="w-full sm:w-auto">
+                <a href="/dashboard?mode=signup">Open your own shop</a>
+              </Button>
+            </div>
+          </div>
+        </main>
+
+        <footer className="store-footer">
+          <a href="/" style={{ textDecoration: "none" }}>
+            <SendCartLogo size="md" variant="light" />
+          </a>
+          <span>Non-custodial sovereign retail infrastructure. Direct orders. Direct payments.</span>
+          <div className="store-footer-links">
+            <a href="/terms#pricing">Platform Pricing</a>
+            <a href="mailto:favouradudu33@gmail.com">Contact Support</a>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
+  if (isLoading && !isDemo) {
+    return (
+      <div
+        className="storefront min-h-screen bg-background text-foreground flex flex-col"
+        data-theme="modern"
+      >
+        <header className="store-header">
+          <a href="/" aria-label="SendCart home" style={{ textDecoration: "none" }}>
+            <SendCartLogo size="md" variant="light" />
+          </a>
+          <div className="store-header-actions">
+            <ThemeToggle />
+          </div>
+        </header>
+        <main className="flex-1 flex items-center justify-center p-12 text-muted-foreground text-sm">
+          <div className="flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-primary" />
+            <span>Opening storefront…</span>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div
