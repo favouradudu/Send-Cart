@@ -19,7 +19,6 @@ import {
   Plus,
   Search,
   ShoppingBag,
-  Sparkles,
   Store,
   X,
 } from "lucide-react";
@@ -329,10 +328,6 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       className="storefront min-h-screen bg-background text-foreground"
       data-theme={profile.store_theme || "modern"}
     >
-      <div className="announcement-bar">
-        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Direct WhatsApp orders · Doorstep & park delivery</span>
-      </div>
       <header className="store-header">
         <a href={isDemo ? "/" : `/s/${storeSlug}`} aria-label={`${profile.store_name} home`} style={{ textDecoration: "none" }}>
           <SendCartLogo size="md" variant="light" />
@@ -452,7 +447,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 </button>
               ))}
             </div>
-            <span className="stock-note">In stock & ready to dispatch <Sparkles aria-hidden="true" /></span>
+            <span className="stock-note">In stock & ready to dispatch <Check aria-hidden="true" /></span>
           </div>  
           {isLoading ? (
             <div className="empty-store">Just opening our doors…</div>
@@ -958,7 +953,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           variant="ghost"
           onClick={() => document.getElementById("our-note")?.scrollIntoView({ behavior: "smooth" })}
         >
-          <Sparkles aria-hidden="true" />
+          <Store aria-hidden="true" />
           <span>Our note</span>
         </Button>
       </div>
