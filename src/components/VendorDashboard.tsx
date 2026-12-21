@@ -1609,7 +1609,7 @@ export function VendorDashboard() {
               <div className="form-span-two">
                 <div className="variant-field-header">
                   <label htmlFor="product-variants">
-                    Options or variants <span>· Separate with commas</span>
+                    Options or variants <span>· Separate with commas · Price with colon e.g. 256GB: 490000</span>
                   </label>
                   <div className="variant-quick-chips">
                     <span className="chips-label">Quick fill:</span>
@@ -1624,10 +1624,10 @@ export function VendorDashboard() {
                     <button
                       type="button"
                       className="quick-chip"
-                      title="Add storage options"
-                      onClick={() => setDraftProduct({ ...draftProduct, variants: "64GB, 128GB, 256GB" })}
+                      title="Add storage options with custom prices"
+                      onClick={() => setDraftProduct({ ...draftProduct, variants: "128GB, 256GB: 490000, 512GB: 550000" })}
                     >
-                      + 64GB, 128GB, 256GB <span className="chip-category">(Gadgets)</span>
+                      + 128GB, 256GB: ₦490k, 512GB: ₦550k <span className="chip-category">(Gadgets)</span>
                     </button>
                     <button
                       type="button"
