@@ -662,6 +662,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                     <div className="product-variants" role="group" aria-label={`Options for ${product.name}`}>
                       {product.variants.map((variant) => {
                         const isSelected = currentVariant === variant;
+                        const label = getVariantLabel(variant);
                         return (
                           <button
                             key={variant}
@@ -670,12 +671,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedVariants((curr) => ({ ...curr, [product.id]: variant }));
-                              toast.success(`Selected ${variant}`);
+                              toast.success(`Selected ${label}`);
                             }}
                             aria-pressed={isSelected}
-                            aria-label={`Select ${variant} for ${product.name}`}
+                            aria-label={`Select ${label} for ${product.name}`}
                           >
-                            {variant}
+                            {label}
                           </button>
                         );
                       })}
@@ -724,9 +725,15 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
               <div className="variant-picker-product">
                 <img src={pickerProduct.image_url} alt="" width={64} height={80} />
                 <div className="variant-picker-details">
-                  <span className="product-category">{pickerProduct.category}</span>
+                <span className="product-category">{pickerProduct.category}</span>
                   <h3>{pickerProduct.name}</h3>
-                  <span className="price">{formatNaira(pickerProduct.price)}</span>
+                  <span className="price">
+                    {formatNaira(
+                      pickerVariant
+                        ? getVariantPrice(pickerProduct, pickerVariant)
+                        : pickerProduct.price
+                    )}
+                  </span>
                 </div>
               </div>
               <div className="variant-options-group">
@@ -734,6 +741,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 <div className="variant-options-grid" role="radiogroup">
                   {pickerProduct.variants.map((v) => {
                     const active = pickerVariant === v;
+                    const parsed = parseVariant(v, pickerProduct.price);
                     return (
                       <button
                         key={v}
@@ -743,7 +751,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                         className={`variant-option-btn ${active ? "is-active" : ""}`}
                         onClick={() => setPickerVariant(v)}
                       >
-                        {v}
+                        <span>{parsed.name}</span>
+                        {parsed.price !== pickerProduct.price && (
+                          <small style={{ display: "block", fontSize: "10px", opacity: 0.85 }}>
+                            {formatNaira(parsed.price)}
+                          </small>
+                        )}
                       </button>
                     );
                   })}
@@ -761,7 +774,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                     }
                   }}
                 >
-                  Add {pickerVariant ? `(${pickerVariant}) ` : ""}to cart · {formatNaira(pickerProduct.price)}
+                  Add {pickerVariant ? `(${getVariantLabel(pickerVariant)}) ` : ""}to cart ·{" "}
+                  {formatNaira(
+                    pickerVariant
+                      ? getVariantPrice(pickerProduct, pickerVariant)
+                      : pickerProduct.price
+                  )}
                 </Button>
               </SheetFooter>
             </>
@@ -790,7 +808,17 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
               <div className="order-invoice">
                 <div className="invoice-order-ref"><span>Order reference</span><strong>{order.order_number}</strong></div>
                 <div className="invoice-lines">
-                  {order.items.map((line) => <div key={`${line.product.id}-${line.variant}`}><span>{line.product.name} <small>· {line.variant} × {line.quantity}</small></span><strong>{formatNaira(line.product.price * line.quantity)}</strong></div>)}
+                  {order.items.map((line) => (
+                    <div key={`${line.product.id}-${line.variant}`}>
+                      <span>
+                        {line.product.name}{" "}
+                        <small>· {getVariantLabel(line.variant)} × {line.quantity}</small>
+                      </span>
+                      <strong>
+                        {formatNaira(getVariantPrice(line.product, line.variant) * line.quantity)}
+                      </strong>
+                    </div>
+                  ))}
                   <div>
                     <span>Delivery · {order.delivery_zone}</span>
                     <strong>{getDeliveryFeeLabel(order.delivery_zone, order.delivery_fee)}</strong>
@@ -979,10 +1007,10 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 <SheetDescription>Review your items before checkout.</SheetDescription>
               </SheetHeader>
               {cart.length ? (
-                <div className="cart-lines">
-                  {cart.map((line) => (
-                    <div className="cart-line" key={`${line.product.id}-${line.variant}`}>
-                      <img src={line.product.image_url} alt="" width={80} height={100} />
+                    <div className="cart-line-info">
+                        <h3>{line.product.name}</h3>
+                        <span>{getVariantLabel(line.variant)}</span>
+                        <strong>{formatNaira(getVariantPrice(line.product, line.variant))}</strong>
                       <div className="cart-line-info">
                         <h3>{line.product.name}</h3>
                         <span>{line.variant}</span>
