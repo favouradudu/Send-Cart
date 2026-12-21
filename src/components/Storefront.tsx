@@ -43,6 +43,10 @@ import {
   formatNaira,
   formatWhatsAppPhone,
   getDeliveryFeeLabel,
+  getVariantLabel,
+  getVariantPrice,
+  getProductPriceRange,
+  parseVariant,
   type ShopProduct,
   type ShopProfile,
 } from "@/lib/shop";
@@ -185,7 +189,10 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   );
   
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+  const subtotal = cart.reduce(
+    (sum, item) => sum + getVariantPrice(item.product, item.variant) * item.quantity,
+    0,
+  );
   
   const addToCart = (product: ShopProduct, chosenVariant?: string) => {
     if (product.stock < 1) return;
@@ -313,8 +320,8 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         items: createdOrder.items.map(({ product, quantity, variant }) => ({
           name: product.name,
           quantity,
-          unitPrice: product.price,
-          variant,
+          unitPrice: getVariantPrice(product, variant),
+          variant: getVariantLabel(variant),
         })),
         bankName: profile.bank_name || "",
         bankAccount: profile.bank_account || "",
@@ -642,7 +649,13 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                         <h3>{product.name}</h3>
                       </div>
                       <div className="product-price">
-                        <span>{formatNaira(product.price)}</span>
+                        <span>
+                          {currentVariant
+                            ? formatNaira(getVariantPrice(product, currentVariant))
+                            : getProductPriceRange(product).hasRange
+                              ? `From ${formatNaira(getProductPriceRange(product).min)}`
+                              : formatNaira(product.price)}
+                        </span>
                         {product.compare_at_price && <del>{formatNaira(product.compare_at_price)}</del>}
                       </div>
                     </div>
