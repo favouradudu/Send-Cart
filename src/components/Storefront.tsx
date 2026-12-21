@@ -63,7 +63,28 @@ type PlacedOrder = {
 export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [profile, setProfile] = useState<ShopProfile>(DEMO_PROFILE);
   const [products, setProducts] = useState<ShopProduct[]>(DEMO_PRODUCTS);
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cart, setCart] = useState<CartLine[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const saved = localStorage.getItem(`sendcart_cart_${storeSlug}`);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Sync cart changes to localStorage (scoped per store)
+  useEffect(() => {
+    try {
+      if (cart.length > 0) {
+        localStorage.setItem(`sendcart_cart_${storeSlug}`, JSON.stringify(cart));
+      } else {
+        localStorage.removeItem(`sendcart_cart_${storeSlug}`);
+      }
+    } catch {
+      // Storage unavailable or private mode quota
+    }
+  }, [cart, storeSlug]);
   const [category, setCategory] = useState("All items");
   const [searchQuery, setSearchQuery] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
@@ -311,7 +332,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       }
 
       toast.success("Order recorded! Send the message on WhatsApp to complete.");
-      setCart([]);
+      // Cart is kept intact until buyer taps "Back to collection" or explicitly clears
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to place order";
       toast.error(message);
@@ -331,11 +352,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     }
   };
 
-    const goToOrder = () => {
+  const goToOrder = () => {
     setOrder(null);
     setCart([]);
-    setCustomerName("");
-    setCustomerPhone("");
+    try {
+      localStorage.removeItem(`sendcart_cart_${storeSlug}`);
+    } catch {}
     setCheckoutStep("bag");
     setCartOpen(false);
   };
@@ -738,10 +760,6 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         onOpenChange={(open) => {
           setCartOpen(open);
           if (!open) {
-            if (order) {
-              setOrder(null);
-              setCart([]);
-            }
             setCheckoutStep("bag");
           }
         }}
@@ -799,6 +817,27 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 <p style={{ textAlign: "center", fontSize: "11px", color: "var(--muted-foreground)", marginTop: "6px" }}>
                   Tap above if WhatsApp did not open automatically.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrder(null);
+                    setCheckoutStep("bag");
+                  }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "var(--muted-foreground)",
+                    fontSize: "11px",
+                    textDecoration: "underline",
+                    cursor: "pointer",
+                    marginTop: "10px",
+                    display: "block",
+                    width: "100%",
+                    textAlign: "center",
+                  }}
+                >
+                  Need to change items or re-order? Return to bag
+                </button>
               </div>
 
               <SheetFooter className="cart-sheet-footer" style={{ marginTop: "8px" }}>
