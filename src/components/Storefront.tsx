@@ -254,8 +254,31 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   
   const placeOrder = async () => {
     if (submittingOrder) return;
-    if (!customerName.trim() || customerPhone.replace(/\D/g, "").length < 8 || !deliveryAddress.trim() || cart.length === 0) {
-      toast.error("Add your name, WhatsApp number, and street address with a landmark.");
+
+    if (cart.length === 0) {
+      toast.error("Your cart is empty. Please add an item first.");
+      setCheckoutStep("bag");
+      return;
+    }
+
+    const cleanName = customerName.trim();
+    if (cleanName.length < 2) {
+      toast.error("Please enter your name (at least 2 letters).");
+      document.getElementById("customer-name")?.focus();
+      return;
+    }
+
+    const phoneDigits = customerPhone.replace(/\D/g, "");
+    if (phoneDigits.length < 8 || phoneDigits.length > 15) {
+      toast.error("Please enter a valid WhatsApp phone number (e.g. 080... or +234...).");
+      document.getElementById("customer-phone")?.focus();
+      return;
+    }
+
+    const cleanAddress = deliveryAddress.trim();
+    if (cleanAddress.length < 5) {
+      toast.error("Please enter your street address and nearest landmark for delivery.");
+      document.getElementById("delivery-address")?.focus();
       return;
     }
 
