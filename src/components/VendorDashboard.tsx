@@ -2225,7 +2225,7 @@ export function VendorDashboard() {
                           type="button"
                           className="quick-chip"
                           onClick={() => {
-                            setNewZone("Interstate / Doorstep Courier (Fee confirmed on WhatsApp)");
+                            setNewZone("Interstate / Doorstep Courier");
                             setNewZoneFee("0");
                           }}
                         >
