@@ -11,7 +11,6 @@ import {
   ChevronRight,
   CircleCheck,
   Copy,
-  Heart,
   Instagram,
   Loader2,
   Menu,
@@ -645,13 +644,6 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                           </button>
                         );
                       })}
-                      <button
-                        aria-label={`Add ${product.name} to favourites`}
-                        className="save-product"
-                        onClick={() => toast.success("We’ll keep this one in mind.")}
-                      >
-                        <Heart />
-                      </button>
                     </div>
                   </article>
                 );
