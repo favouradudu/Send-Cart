@@ -115,16 +115,23 @@ export function formatWhatsAppPhone(phone: string): string {
 export function getDeliveryFeeLabel(zoneName: string, fee: number): string {
   if (fee > 0) return formatNaira(fee);
   const lower = zoneName.toLowerCase();
+
+  // 1. WhatsApp / dynamic quote takes highest priority over generic terms like "doorstep" or "courier"
+  if (lower.includes("whatsapp") || lower.includes("confirm") || lower.includes("dynamic")) {
+    return "Fee confirmed on WhatsApp";
+  }
+
+  // 2. Interstate bus park / driver pickup
   if (lower.includes("park") || lower.includes("waybill")) {
     return "₦0 (Pay driver at park upon collection)";
   }
+
+  // 3. Local doorstep rider / dispatch
   if (lower.includes("rider") || lower.includes("arrival") || lower.includes("doorstep") || lower.includes("dispatch")) {
     return "₦0 (Pay rider on arrival)";
   }
-  if (lower.includes("whatsapp") || lower.includes("confirm") || lower.includes("dynamic") || lower.includes("courier")) {
-    return "Fee calculated on WhatsApp (based on landmark)";
-  }
-  return "₦0 (Pay rider on arrival)";
+
+  return "₦0 (Pay on arrival)";
 }
 
 export const DEMO_PROFILE: ShopProfile = {
@@ -143,7 +150,7 @@ export const DEMO_PROFILE: ShopProfile = {
   delivery_zones: {
     "Dispatch Rider (Pay rider directly on delivery)": { fee: 0 },
     "Motor Park Waybill (Pay driver at park upon collection)": { fee: 0 },
-    "Interstate / Doorstep Courier (Fee confirmed on WhatsApp)": { fee: 0 },
+    "Interstate / Doorstep Courier": { fee: 0 },
     "Within City / Local Dispatch (Same-day or next-day)": { fee: 2000 },
     "Interstate Delivery / Waybill (2–4 days)": { fee: 4000 },
   },
