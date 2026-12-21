@@ -1007,14 +1007,14 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 <SheetDescription>Review your items before checkout.</SheetDescription>
               </SheetHeader>
               {cart.length ? (
-                    <div className="cart-line-info">
+                <div className="cart-lines">
+                  {cart.map((line) => (
+                    <div className="cart-line" key={`${line.product.id}-${line.variant}`}>
+                      <img src={line.product.image_url} alt="" width={80} height={100} />
+                      <div className="cart-line-info">
                         <h3>{line.product.name}</h3>
                         <span>{getVariantLabel(line.variant)}</span>
                         <strong>{formatNaira(getVariantPrice(line.product, line.variant))}</strong>
-                      <div className="cart-line-info">
-                        <h3>{line.product.name}</h3>
-                        <span>{line.variant}</span>
-                        <strong>{formatNaira(line.product.price)}</strong>
                         <div className="quantity-control">
                           <Button
                             size="icon"
