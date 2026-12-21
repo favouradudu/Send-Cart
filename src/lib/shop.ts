@@ -18,6 +18,56 @@ export type StoreTheme = "editorial" | "modern" | "bold";
 
 export type ShopPlan = "free" | "pro" | "power" | "unlimited";
 
+/**
+ * Parses variant strings such as "256GB: 490000", "512GB: ₦550,000", or plain "S"
+ */
+export function parseVariant(raw: unknown, basePrice: number): { name: string; price: number } {
+  if (typeof raw === "object" && raw !== null && "name" in raw) {
+    return { name: String((raw as any).name).trim(), price: Number((raw as any).price) || basePrice };
+  }
+  const str = String(raw).trim();
+  const match = str.match(/^(.+?)(?:\s*[:=-]\s*|\s*\(\s*)[₦N]?\s*([\d,]+)\s*\)?$/i);
+  if (match && match[1] && match[2]) {
+    const name = match[1].trim();
+    const priceNum = parseInt(match[2].replace(/,/g, ""), 10);
+    if (!isNaN(priceNum) && priceNum > 0) {
+      return { name, price: priceNum };
+    }
+  }
+  return { name: str, price: basePrice };
+}
+
+export function getVariantLabel(raw: unknown): string {
+  if (typeof raw === "object" && raw !== null && "name" in raw) {
+    return String((raw as any).name).trim();
+  }
+  const str = String(raw).trim();
+  const match = str.match(/^(.+?)(?:\s*[:=-]\s*|\s*\(\s*)[₦N]?\s*[\d,]+\s*\)?$/i);
+  return match && match[1] ? match[1].trim() : str;
+}
+
+export function getVariantPrice(product: ShopProduct, variantName: string): number {
+  if (!variantName || !product.variants?.length) return product.price;
+  const cleanTarget = getVariantLabel(variantName).toLowerCase();
+  for (const v of product.variants) {
+    const parsed = parseVariant(v, product.price);
+    if (parsed.name.toLowerCase() === cleanTarget || getVariantLabel(v).toLowerCase() === cleanTarget) {
+      return parsed.price;
+    }
+  }
+  return product.price;
+}
+
+export function getProductPriceRange(product: ShopProduct): { min: number; max: number; hasRange: boolean } {
+  if (!product.variants?.length) {
+    return { min: product.price, max: product.price, hasRange: false };
+  }
+  const prices = product.variants.map((v) => parseVariant(v, product.price).price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  return { min, max, hasRange: min !== max };
+}
+
 export type ShopProfile = {
   id: string;
   vendor_code?: string;
@@ -111,7 +161,7 @@ export const DEMO_PRODUCTS: ShopProduct[] = [
     price: 450000,
     compare_at_price: 480000,
     stock: 3,
-    variants: ["128GB", "256GB", "512GB"],
+    variants: ["128GB", "256GB: ₦490,000", "512GB: ₦550,000"],
     image_url: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1000&q=80",
     visible: true,
   },
@@ -123,7 +173,7 @@ export const DEMO_PRODUCTS: ShopProduct[] = [
     price: 18500,
     compare_at_price: null,
     stock: 12,
-    variants: ["6ml", "12ml", "50ml"],
+    variants: ["6ml", "12ml: ₦32,000", "50ml: ₦85,000"],
     image_url: "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1000&q=80",
     visible: true,
   },
