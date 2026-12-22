@@ -2655,3 +2655,99 @@
   color: #FB923C;
   border-color: rgba(249, 115, 22, 0.25);
 }
+
+/* Recent Order Return Banner */
+.recent-order-banner {
+  margin: 14px clamp(16px, 4vw, 40px) 0;
+  padding: 12px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-left: 3px solid #10B981;
+  border-radius: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recent-order-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.recent-order-pill {
+  display: inline-flex;
+  align-items: center;
+  background: color-mix(in srgb, #10B981 12%, transparent);
+  color: #10B981;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.recent-order-time {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.recent-order-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.recent-order-whatsapp-btn {
+  background: #10B981 !important;
+  color: #FFFFFF !important;
+  font-weight: 600;
+  gap: 6px;
+}
+
+.recent-order-whatsapp-btn:hover {
+  background: #059669 !important;
+}
+
+.recent-order-dismiss {
+  background: none;
+  border: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.recent-order-dismiss:hover {
+  color: var(--foreground);
+}
+
+.bag-count.order-indicator {
+  background: #10B981 !important;
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 640px) {
+  .recent-order-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .recent-order-banner-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .recent-order-banner-actions > * {
+    flex: 1;
+    text-align: center;
+  }
+  .recent-order-dismiss {
+    flex: 0 0 auto;
+  }
+}
