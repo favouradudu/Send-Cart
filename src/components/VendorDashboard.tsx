@@ -2076,7 +2076,7 @@ export function VendorDashboard() {
                         </Button>
                       </div>
                       <p style={{ margin: "2px 0 6px", fontSize: "10px", color: "var(--muted-foreground)" }}>
-                        Your public web link: <strong>sendcart.lovable.app/s/{settings.store_slug || "your-handle"}</strong>
+                        Your public web link: <strong>{typeof window !== "undefined" ? window.location.host : "sendcart.vercel.app"}/s/{settings.store_slug || "your-handle"}</strong>
                       </p>
                       <label htmlFor="settings-store-location">Store Base / City</label>
                       <Input
