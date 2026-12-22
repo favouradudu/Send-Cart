@@ -296,10 +296,15 @@ export function buildWhatsAppOrderMessage(input: {
     ? `${formatNaira(input.subtotal)} (+ delivery settled separately)`
     : formatNaira(input.total);
 
+  const hasValidBank =
+    Boolean(input.bankAccount) &&
+    input.bankAccount !== "0000000000" &&
+    input.bankAccount.trim().length > 0;
+
   const bankDetails =
-    input.bankName && input.bankAccount
+    hasValidBank && input.bankName
       ? `${input.bankName} · ${input.bankAccount}`
-      : "Bank transfer details to be confirmed";
+      : "Account details will be provided directly on WhatsApp";
 
   return [
     `${storeGreeting} I'd like to place an order.`,
