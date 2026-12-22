@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SendCartLogo } from "@/components/SendCartLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { ArrowLeft, Mail } from "lucide-react";
 
 export const Route = createFileRoute("/privacy")({
@@ -21,18 +22,21 @@ function PrivacyPage() {
     <div className="legal-page min-h-screen bg-background text-foreground">
       <header className="legal-header">
         <Link to="/" style={{ textDecoration: "none" }}>
-          <SendCartLogo size="md" variant="light" />
+          <SendCartLogo size="md" />
         </Link>
-        <Link to="/" className="legal-back-link">
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to home
-        </Link>
+        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+          <ThemeToggle />
+          <Link to="/" className="legal-back-link">
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to home
+          </Link>
+        </div>
       </header>
 
       <main className="legal-container">
         <div className="legal-intro">
           <p className="eyebrow">Privacy & Security</p>
           <h1>Privacy Policy</h1>
-          <p className="legal-effective">Effective Date: November 2026 · Lagos, Nigeria</p>
+          <p className="legal-effective">Effective Date: December 2026 · Nigeria</p>
         </div>
 
         <div className="legal-content">
