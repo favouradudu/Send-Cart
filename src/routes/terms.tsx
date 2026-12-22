@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SendCartLogo } from "@/components/SendCartLogo";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { ArrowLeft, ShieldCheck, Mail } from "lucide-react";
 
 export const Route = createFileRoute("/terms")({
@@ -21,25 +22,28 @@ function TermsPage() {
     <div className="legal-page min-h-screen bg-background text-foreground">
       <header className="legal-header">
         <Link to="/" style={{ textDecoration: "none" }}>
-          <SendCartLogo size="md" variant="light" />
+          <SendCartLogo size="md" />
         </Link>
-        <Link to="/" className="legal-back-link">
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to home
-        </Link>
+        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+          <ThemeToggle />
+          <Link to="/" className="legal-back-link">
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to home
+          </Link>
+        </div>
       </header>
 
       <main className="legal-container">
         <div className="legal-intro">
           <p className="eyebrow">Legal & Compliance</p>
           <h1>Terms of Service</h1>
-          <p className="legal-effective">Effective Date: November 2026 · Lagos, Nigeria</p>
+          <p className="legal-effective">Effective Date: December 2026 · Nigeria</p>
         </div>
 
         <div className="legal-content">
           <section className="legal-section">
             <h2>1. Nature of the Service (Software as a Service)</h2>
             <p>
-              SendCart (operated via <strong>sendcart.lovable.app</strong>) provides self-service software 
+              SendCart (accessible via <strong>sendcart.vercel.app</strong> and official service domains) provides self-service software 
               for social commerce vendors, online retailers, and direct-to-consumer merchants in Nigeria. 
               Our software enables vendors to create digital product catalogs, organize inventory, manage 
               delivery zones, and generate formatted WhatsApp order slips for their buyers.
@@ -124,7 +128,7 @@ function TermsPage() {
               <Mail className="h-4 w-4" />
               <span>Support Email: <a href="mailto:favouradudu33@gmail.com" style={{ textDecoration: "underline", color: "inherit" }}><strong>favouradudu33@gmail.com</strong></a></span>
             </div>
-            <p className="legal-location">SendCart Technologies · Lagos, Nigeria</p>
+            <p className="legal-location">SendCart · Nigeria</p>
           </section>
         </div>
       </main>
