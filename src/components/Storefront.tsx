@@ -512,7 +512,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           <button
             className="bag-button"
             onClick={() => { setOrder(null); setCheckoutStep("bag"); setCartOpen(true); }}
-            aria-label={`Shopping bag, ${itemCount} items`}
+            aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`}
           >
             <ShoppingBag aria-hidden="true" />
             <span>Bag</span>
@@ -851,23 +851,32 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                   <span>{order.delivery_fee === 0 ? "Total to transfer for items" : "Total to transfer"}</span>
                   <strong>{formatNaira(order.delivery_fee === 0 ? order.subtotal : order.total)}</strong>
                 </div>
-                <div className="bank-details">
-                  <div><span>Direct bank transfer</span><strong>{order.customer_name ? profile.bank_name : ""}</strong></div>
-                  <div>
-                    <div><strong className="bank-number">{profile.bank_account}</strong><span>{profile.bank_account_name}</span></div>
-                    <div className="payment-screenshot-notice">
-                      <Camera aria-hidden="true" />
-                      <div>
-                        <strong>Payment proof required:</strong>
-                        <span>Transfer to the account above and reply with your receipt/screenshot on WhatsApp to dispatch your order.</span>
+                {profile.bank_account && profile.bank_account !== "0000000000" ? (
+                  <div className="bank-details">
+                    <div><span>Direct bank transfer</span><strong>{order.customer_name ? profile.bank_name : ""}</strong></div>
+                    <div>
+                      <div><strong className="bank-number">{profile.bank_account}</strong><span>{profile.bank_account_name}</span></div>
+                      <div className="payment-screenshot-notice">
+                        <Camera aria-hidden="true" />
+                        <div>
+                          <strong>Payment proof required:</strong>
+                          <span>Transfer to the account above and reply with your receipt/screenshot on WhatsApp to dispatch your order.</span>
+                        </div>
                       </div>
+                      <Button variant="outline" size="icon" aria-label="Copy account number" onClick={() => void copyAccount()}>
+                        {accountCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                      </Button>
                     </div>
-                    <Button variant="outline" size="icon" aria-label="Copy account number" onClick={() => void copyAccount()}>
-                      {accountCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                    </Button>
+                    <small>Please confirm these details with the seller on WhatsApp before transferring.</small>
                   </div>
-                  <small>Please confirm these details with the seller on WhatsApp before transferring.</small>
-                </div>
+                ) : (
+                  <div className="bank-details" style={{ textAlign: "left" }}>
+                    <div><span>Direct bank transfer</span><strong>To be confirmed</strong></div>
+                    <p style={{ fontSize: "11px", color: "var(--muted-foreground)", margin: "4px 0 8px", lineHeight: "1.5" }}>
+                      Bank account details will be shared directly by the seller on WhatsApp.
+                    </p>
+                  </div>
+                )}
               </div>
               {isDemo && <p className="demo-transfer-note">Demo shop · sample transfer details only. Please don’t send money.</p>}
               
@@ -1026,7 +1035,10 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             <>
               <SheetHeader className="cart-sheet-heading">
                 <p className="eyebrow">Your order</p>
-                <SheetTitle>Your cart<span className="bag-heading-count"> · {itemCount || 0}</span></SheetTitle>
+                <SheetTitle>
+                  Your cart
+                  <span className="bag-heading-count"> · {itemCount} {itemCount === 1 ? "item" : "items"}</span>
+                </SheetTitle>
                 <SheetDescription>Review your items before checkout.</SheetDescription>
               </SheetHeader>
               {cart.length ? (
@@ -1122,7 +1134,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             setCheckoutStep("bag");
             setCartOpen(true);
           }}
-          aria-label={`View bag, ${itemCount} items, total ${formatNaira(subtotal)}`}
+          aria-label={`View bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}, total ${formatNaira(subtotal)}`}
         >
           <span className="pill-bag-info">
             <ShoppingBag aria-hidden="true" />
