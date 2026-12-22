@@ -64,6 +64,27 @@ type PlacedOrder = {
   items: CartLine[];
 };
 
+type LastPlacedOrder = PlacedOrder & {
+  created_at: string;
+  whatsapp_url: string;
+};
+
+function formatOrderTimeAgo(isoString: string): string {
+  try {
+    const diffMs = Date.now() - new Date(isoString).getTime();
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return "just now";
+    if (mins === 1) return "1 min ago";
+    if (mins < 60) return `${mins} mins ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours === 1) return "1 hour ago";
+    if (hours < 24) return `${hours} hours ago`;
+    return "earlier today";
+  } catch {
+    return "recently";
+  }
+}
+
 export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [profile, setProfile] = useState<ShopProfile>(DEMO_PROFILE);
   const [products, setProducts] = useState<ShopProduct[]>(DEMO_PRODUCTS);
@@ -101,6 +122,23 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryZone, setDeliveryZone] = useState(() => Object.keys(DEMO_PROFILE.delivery_zones)[0] ?? "Local Dispatch Rider (Within town)");
   const [order, setOrder] = useState<PlacedOrder | null>(null);
+  const [lastOrder, setLastOrder] = useState<LastPlacedOrder | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const saved = localStorage.getItem(`sendcart_last_order_${storeSlug}`);
+      if (!saved) return null;
+      const parsed = JSON.parse(saved) as LastPlacedOrder;
+      // Keep visible for 24 hours
+      const age = Date.now() - new Date(parsed.created_at).getTime();
+      if (age < 24 * 60 * 60 * 1000) {
+        return parsed;
+      }
+      localStorage.removeItem(`sendcart_last_order_${storeSlug}`);
+      return null;
+    } catch {
+      return null;
+    }
+  });
   const [whatsAppUrl, setWhatsAppUrl] = useState<string>("");
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [isLoading, setIsLoading] = useState(() => storeSlug !== DEMO_SLUG);
@@ -354,6 +392,19 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       const targetUrl = `https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`;
       setWhatsAppUrl(targetUrl);
 
+      // Save order record to disk and clear active cart to eliminate duplicate orders on return
+      const lastOrderData: LastPlacedOrder = {
+        ...createdOrder,
+        created_at: new Date().toISOString(),
+        whatsapp_url: targetUrl,
+      };
+      setLastOrder(lastOrderData);
+      setCart([]);
+      try {
+        localStorage.setItem(`sendcart_last_order_${storeSlug}`, JSON.stringify(lastOrderData));
+        localStorage.removeItem(`sendcart_cart_${storeSlug}`);
+      } catch {}
+
       // Deep-link navigation prevents mobile Safari/Chrome popup blockers
       try {
         window.location.href = targetUrl;
@@ -362,7 +413,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       }
 
       toast.success("Order recorded! Send the message on WhatsApp to complete.");
-      // Cart is kept intact until buyer taps "Back to collection" or explicitly clears
+      
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to place order";
       toast.error(message);
@@ -382,10 +433,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     }
   };
 
-  const goToOrder = () => {
+  const startNewOrder = () => {
     setOrder(null);
+    setLastOrder(null);
     setCart([]);
     try {
+      localStorage.removeItem(`sendcart_last_order_${storeSlug}`);
       localStorage.removeItem(`sendcart_cart_${storeSlug}`);
     } catch {}
     setCheckoutStep("bag");
@@ -511,21 +564,76 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           </a>
           <button
             className="bag-button"
-            onClick={() => { setOrder(null); setCheckoutStep("bag"); setCartOpen(true); }}
-            aria-label={`Shopping bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`}
+            onClick={() => {
+              if (cart.length === 0 && lastOrder) {
+                setOrder(lastOrder);
+              } else {
+                setOrder(null);
+                setCheckoutStep("bag");
+              }
+              setCartOpen(true);
+            }}
+            aria-label={
+              cart.length > 0
+                ? `Shopping bag, ${itemCount} ${itemCount === 1 ? "item" : "items"}`
+                : lastOrder
+                  ? `View recent order ${lastOrder.order_number}`
+                  : "Shopping bag, 0 items"
+            }
           >
             <ShoppingBag aria-hidden="true" />
-            <span>Bag</span>
-            {itemCount > 0 && (
+            <span>{cart.length === 0 && lastOrder ? "Order" : "Bag"}</span>
+            {itemCount > 0 ? (
               <span className="bag-count" aria-hidden="true">
                 {itemCount}
               </span>
-            )}
+            ) : lastOrder ? (
+              <span className="bag-count order-indicator" aria-hidden="true">
+                ✓
+              </span>
+            ) : null}
           </button>
         </div>
       </header>
 
       <main>
+        {lastOrder && !order && (
+          <div className="recent-order-banner" role="region" aria-label="Recent order status">
+            <div className="recent-order-banner-info">
+              <span className="recent-order-pill">Order Recorded</span>
+              <p>
+                <strong>#{lastOrder.order_number}</strong>
+                <span className="recent-order-time"> · Placed {formatOrderTimeAgo(lastOrder.created_at)}</span>
+              </p>
+            </div>
+            <div className="recent-order-banner-actions">
+              <Button asChild size="sm" className="recent-order-whatsapp-btn">
+                <a href={lastOrder.whatsapp_url} target="_blank" rel="noreferrer">
+                  Send on WhatsApp again <ArrowUpRight aria-hidden="true" />
+                </a>
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setOrder(lastOrder);
+                  setCartOpen(true);
+                }}
+              >
+                View receipt & bank details
+              </Button>
+              <button
+                type="button"
+                className="recent-order-dismiss"
+                onClick={startNewOrder}
+                aria-label="Dismiss and start new order"
+                title="Start a new order"
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        )}
         <section className="editorial-hero" id="our-note">
           <div className="editorial-copy">
             <div className="store-signature">
@@ -819,109 +927,101 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         }}
       >
         <SheetContent side="bottom" className="store-cart-sheet store-checkout-sheet">
-          {order ? (
+          {order || (cart.length === 0 && lastOrder) ? (
             /* ================= STEP 3: ORDER CONFIRMED / INVOICE ================= */
-            <>
-              <SheetHeader className="cart-sheet-heading">
-                <div className="order-success-icon"><CircleCheck aria-hidden="true" /></div>
-                <p className="eyebrow">Order placed</p>
-                <SheetTitle>Your order is with us.</SheetTitle>
-                <SheetDescription>Send your order details on WhatsApp to complete placement.</SheetDescription>
-              </SheetHeader>
-              <div className="order-invoice">
-                <div className="invoice-order-ref"><span>Order reference</span><strong>{order.order_number}</strong></div>
-                <div className="invoice-lines">
-                  {order.items.map((line) => (
-                    <div key={`${line.product.id}-${line.variant}`}>
-                      <span>
-                        {line.product.name}{" "}
-                        <small>· {getVariantLabel(line.variant)} × {line.quantity}</small>
-                      </span>
-                      <strong>
-                        {formatNaira(getVariantPrice(line.product, line.variant) * line.quantity)}
-                      </strong>
+            (() => {
+              const displayOrder = order || lastOrder!;
+              const activeWhatsAppUrl = whatsAppUrl || displayOrder.whatsapp_url || `https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`;
+              return (
+                <>
+                  <SheetHeader className="cart-sheet-heading">
+                    <div className="order-success-icon"><CircleCheck aria-hidden="true" /></div>
+                    <p className="eyebrow">Order placed</p>
+                    <SheetTitle>Your order is with us.</SheetTitle>
+                    <SheetDescription>
+                      {displayOrder === lastOrder && !order
+                        ? `Recorded ${formatOrderTimeAgo(lastOrder.created_at)}. Send your details on WhatsApp to complete.`
+                        : "Send your order details on WhatsApp to complete placement."}
+                    </SheetDescription>
+                  </SheetHeader>
+                  <div className="order-invoice">
+                    <div className="invoice-order-ref">
+                      <span>Order reference</span>
+                      <strong>{displayOrder.order_number}</strong>
                     </div>
-                  ))}
-                  <div>
-                    <span>Delivery · {order.delivery_zone}</span>
-                    <strong>{getDeliveryFeeLabel(order.delivery_zone, order.delivery_fee)}</strong>
-                  </div>
-                </div>
-                <div className="invoice-total">
-                  <span>{order.delivery_fee === 0 ? "Total to transfer for items" : "Total to transfer"}</span>
-                  <strong>{formatNaira(order.delivery_fee === 0 ? order.subtotal : order.total)}</strong>
-                </div>
-                {profile.bank_account && profile.bank_account !== "0000000000" ? (
-                  <div className="bank-details">
-                    <div><span>Direct bank transfer</span><strong>{order.customer_name ? profile.bank_name : ""}</strong></div>
-                    <div>
-                      <div><strong className="bank-number">{profile.bank_account}</strong><span>{profile.bank_account_name}</span></div>
-                      <div className="payment-screenshot-notice">
-                        <Camera aria-hidden="true" />
-                        <div>
-                          <strong>Payment proof required:</strong>
-                          <span>Transfer to the account above and reply with your receipt/screenshot on WhatsApp to dispatch your order.</span>
+                    <div className="invoice-lines">
+                      {displayOrder.items.map((line) => (
+                        <div key={`${line.product.id}-${line.variant}`}>
+                          <span>
+                            {line.product.name}{" "}
+                            <small>· {getVariantLabel(line.variant)} × {line.quantity}</small>
+                          </span>
+                          <strong>
+                            {formatNaira(getVariantPrice(line.product, line.variant) * line.quantity)}
+                          </strong>
                         </div>
+                      ))}
+                      <div>
+                        <span>Delivery · {displayOrder.delivery_zone}</span>
+                        <strong>{getDeliveryFeeLabel(displayOrder.delivery_zone, displayOrder.delivery_fee)}</strong>
                       </div>
-                      <Button variant="outline" size="icon" aria-label="Copy account number" onClick={() => void copyAccount()}>
-                        {accountCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                      </Button>
                     </div>
-                    <small>Please confirm these details with the seller on WhatsApp before transferring.</small>
+                    <div className="invoice-total">
+                      <span>{displayOrder.delivery_fee === 0 ? "Total to transfer for items" : "Total to transfer"}</span>
+                      <strong>{formatNaira(displayOrder.delivery_fee === 0 ? displayOrder.subtotal : displayOrder.total)}</strong>
+                    </div>
+                    {profile.bank_account && profile.bank_account !== "0000000000" ? (
+                      <div className="bank-details">
+                        <div><span>Direct bank transfer</span><strong>{displayOrder.customer_name ? profile.bank_name : ""}</strong></div>
+                        <div>
+                          <div><strong className="bank-number">{profile.bank_account}</strong><span>{profile.bank_account_name}</span></div>
+                          <div className="payment-screenshot-notice">
+                            <Camera aria-hidden="true" />
+                            <div>
+                              <strong>Payment proof required:</strong>
+                              <span>Transfer to the account above and reply with your receipt/screenshot on WhatsApp to dispatch your order.</span>
+                            </div>
+                          </div>
+                          <Button variant="outline" size="icon" aria-label="Copy account number" onClick={() => void copyAccount()}>
+                            {accountCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                          </Button>
+                        </div>
+                        <small>Please confirm these details with the seller on WhatsApp before transferring.</small>
+                      </div>
+                    ) : (
+                      <div className="bank-details" style={{ textAlign: "left" }}>
+                        <div><span>Direct bank transfer</span><strong>To be confirmed</strong></div>
+                        <p style={{ fontSize: "11px", color: "var(--muted-foreground)", margin: "4px 0 8px", lineHeight: "1.5" }}>
+                          Bank account details will be shared directly by the seller on WhatsApp.
+                        </p>
+                      </div>
+                    )}
                   </div>
-                ) : (
-                  <div className="bank-details" style={{ textAlign: "left" }}>
-                    <div><span>Direct bank transfer</span><strong>To be confirmed</strong></div>
-                    <p style={{ fontSize: "11px", color: "var(--muted-foreground)", margin: "4px 0 8px", lineHeight: "1.5" }}>
-                      Bank account details will be shared directly by the seller on WhatsApp.
+                  {isDemo && <p className="demo-transfer-note">Demo shop · sample transfer details only. Please don’t send money.</p>}
+                  
+                  {/* Primary WhatsApp Button */}
+                  <div style={{ marginTop: "16px", marginBottom: "8px" }}>
+                    <Button asChild className="w-full" size="lg" style={{ width: "100%", gap: "8px", fontWeight: 600 }}>
+                      <a href={activeWhatsAppUrl} target="_blank" rel="noreferrer">
+                        Send Order on WhatsApp Again <ArrowUpRight aria-hidden="true" />
+                      </a>
+                    </Button>
+                    <p style={{ textAlign: "center", fontSize: "11px", color: "var(--muted-foreground)", marginTop: "6px" }}>
+                      Already sent your message? The seller will confirm your order and delivery shortly.
                     </p>
                   </div>
-                )}
-              </div>
-              {isDemo && <p className="demo-transfer-note">Demo shop · sample transfer details only. Please don’t send money.</p>}
-              
-              {/* Primary Fallback Button if Popup Blocked */}
-              <div style={{ marginTop: "16px", marginBottom: "8px" }}>
-                <Button asChild className="w-full" size="lg" style={{ width: "100%", gap: "8px", fontWeight: 600 }}>
-                  <a href={whatsAppUrl || `https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">
-                    Send Order on WhatsApp <ArrowUpRight aria-hidden="true" />
-                  </a>
-                </Button>
-                <p style={{ textAlign: "center", fontSize: "11px", color: "var(--muted-foreground)", marginTop: "6px" }}>
-                  Tap above if WhatsApp did not open automatically.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOrder(null);
-                    setCheckoutStep("bag");
-                  }}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: "var(--muted-foreground)",
-                    fontSize: "11px",
-                    textDecoration: "underline",
-                    cursor: "pointer",
-                    marginTop: "10px",
-                    display: "block",
-                    width: "100%",
-                    textAlign: "center",
-                  }}
-                >
-                  Need to change items or re-order? Return to bag
-                </button>
-              </div>
 
-              <SheetFooter className="cart-sheet-footer" style={{ marginTop: "8px" }}>
-                <Button variant="outline" asChild>
-                  <a href={`/order/${order.order_number}`} target="_blank" rel="noreferrer">
-                    Track receipt
-                  </a>
-                </Button>
-                <Button variant="outline" onClick={goToOrder}>Back to the collection</Button>
-              </SheetFooter>
-            </>
+                  <SheetFooter className="cart-sheet-footer" style={{ marginTop: "8px" }}>
+                    <Button variant="outline" asChild>
+                      <a href={`/order/${displayOrder.order_number}`} target="_blank" rel="noreferrer">
+                        Track receipt
+                      </a>
+                    </Button>
+                    <Button variant="outline" onClick={startNewOrder}>Start a new order</Button>
+                  </SheetFooter>
+                </>
+              );
+            })()
           ) : checkoutStep === "delivery" ? (
             /* ================= STEP 2: DELIVERY & CHECKOUT FORM ================= */
             <>
@@ -1124,8 +1224,8 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           )}
         </SheetContent>
       </Sheet>
-      {/* Floating high-converting checkout pill (centered, above safe area) */}
-      {itemCount > 0 && !cartOpen && (
+      {/* Floating high-converting checkout pill (or recent order pill) */}
+      {itemCount > 0 && !cartOpen ? (
         <button
           type="button"
           className="mobile-view-bag-pill"
@@ -1146,7 +1246,26 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             <ArrowRight aria-hidden="true" />
           </span>
         </button>
-      )}
+      ) : lastOrder && !cartOpen ? (
+        <button
+          type="button"
+          className="mobile-view-bag-pill recent-order-pill-mobile"
+          onClick={() => {
+            setOrder(lastOrder);
+            setCartOpen(true);
+          }}
+          aria-label={`View recent order ${lastOrder.order_number}`}
+        >
+          <span className="pill-bag-info">
+            <CircleCheck aria-hidden="true" style={{ width: 14, height: 14, color: "#10B981" }} />
+            <span>Order #{lastOrder.order_number.slice(-8)}</span>
+          </span>
+          <span className="pill-price-wrap">
+            <strong>View receipt</strong>
+            <ArrowRight aria-hidden="true" />
+          </span>
+        </button>
+      ) : null}
 
       {/* Mobile bottom navigation bar: Cart centered so corners stay clear */}
       <div className="mobile-bottom-bar">
