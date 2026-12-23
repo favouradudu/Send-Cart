@@ -148,11 +148,10 @@ export const DEMO_PROFILE: ShopProfile = {
   bank_account: "0000000000",
   bank_account_name: "SendCart Showcase",
   delivery_zones: {
-    "Dispatch Rider (Pay rider directly on delivery)": { fee: 0 },
-    "Motor Park Waybill (Pay driver at park upon collection)": { fee: 0 },
-    "Interstate / Doorstep Courier": { fee: 0 },
     "Within City / Local Dispatch (Same-day or next-day)": { fee: 2000 },
     "Interstate Delivery / Waybill (2–4 days)": { fee: 4000 },
+    "Motor Park Waybill (Pay driver at park upon collection)": { fee: 0 },
+    "Dispatch Rider (Pay rider directly on delivery)": { fee: 0 },
   },
   plan: "free",
   order_credits: 0,
