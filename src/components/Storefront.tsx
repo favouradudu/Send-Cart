@@ -734,22 +734,24 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                   View demo receipt
                 </Button>
               ) : (
-                <Button asChild size="sm" className="recent-order-whatsapp-btn">
-                  <a href={lastOrder.whatsapp_url} target="_blank" rel="noreferrer">
-                    Send on WhatsApp again <ArrowUpRight aria-hidden="true" />
-                  </a>
-                </Button>
+                <>
+                  <Button asChild size="sm" className="recent-order-whatsapp-btn">
+                    <a href={lastOrder.whatsapp_url} target="_blank" rel="noreferrer">
+                      Send on WhatsApp again <ArrowUpRight aria-hidden="true" />
+                    </a>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setOrder(lastOrder);
+                      setCartOpen(true);
+                    }}
+                  >
+                    View receipt & bank details
+                  </Button>
+                </>
               )}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setOrder(lastOrder);
-                  setCartOpen(true);
-                }}
-              >
-                View receipt & bank details
-              </Button>
               <button
                 type="button"
                 className="recent-order-dismiss"
@@ -1083,12 +1085,14 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 <>
                   <SheetHeader className="cart-sheet-heading">
                     <div className="order-success-icon"><CircleCheck aria-hidden="true" /></div>
-                    <p className="eyebrow">Order placed</p>
-                    <SheetTitle>Your order is with us.</SheetTitle>
+                    <p className="eyebrow">{isDemo ? "Demo receipt" : "Order placed"}</p>
+                    <SheetTitle>{isDemo ? "Sample order preview." : "Your order is with us."}</SheetTitle>
                     <SheetDescription>
-                      {displayOrder === lastOrder && !order
-                        ? `Recorded ${formatOrderTimeAgo(lastOrder.created_at)}. Send your details on WhatsApp to complete.`
-                        : "Send your order details on WhatsApp to complete placement."}
+                      {isDemo
+                        ? "This is a preview only — no order was saved and no WhatsApp message was sent."
+                        : displayOrder === lastOrder && !order
+                          ? `Recorded ${formatOrderTimeAgo(lastOrder.created_at)}. Send your details on WhatsApp to complete.`
+                          : "Send your order details on WhatsApp to complete placement."}
                     </SheetDescription>
                   </SheetHeader>
                   <div className="order-invoice">
@@ -1169,11 +1173,13 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                   </div>
 
                   <SheetFooter className="cart-sheet-footer" style={{ marginTop: "8px" }}>
-                    <Button variant="outline" asChild>
-                      <a href={`/order/${displayOrder.order_number}`} target="_blank" rel="noreferrer">
-                        Track receipt
-                      </a>
-                    </Button>
+                    {!isDemo && (
+                      <Button variant="outline" asChild>
+                        <a href={`/order/${displayOrder.order_number}`} target="_blank" rel="noreferrer">
+                          Track receipt
+                        </a>
+                      </Button>
+                    )}
                     <Button variant="outline" onClick={startNewOrder}>Start a new order</Button>
                   </SheetFooter>
                 </>
