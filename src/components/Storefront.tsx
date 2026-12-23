@@ -713,7 +713,15 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
 
       <main>
         {lastOrder && !order && (
-          <div className="recent-order-banner-actions">
+          <div className="recent-order-banner" role="region" aria-label="Recent order status">
+            <div className="recent-order-banner-info">
+              <span className="recent-order-pill">Order Recorded</span>
+              <p>
+                <strong>#{lastOrder.order_number}</strong>
+                <span className="recent-order-time"> · Placed {formatOrderTimeAgo(lastOrder.created_at)}</span>
+              </p>
+            </div>
+            <div className="recent-order-banner-actions">
               {isDemo ? (
                 <Button
                   size="sm"
