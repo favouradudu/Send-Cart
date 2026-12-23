@@ -232,19 +232,27 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     0,
   );
   
-  const addToCart = (product: ShopProduct, chosenVariant?: string) => {
-    if (product.stock < 1) return;
+  const addToCart = (product: ShopProduct, chosenVariant?: string): boolean => {
+    if (product.stock < 1) {
+      toast.error("That’s all we have in stock.");
+      return false;
+    }
+
     const variant = chosenVariant ?? selectedVariants[product.id] ?? product.variants[0] ?? "One size";
+
+    // 1. Calculate current quantity of this product already in cart
+    const totalInCart = cart
+      .filter((line) => line.product.id === product.id)
+      .reduce((sum, line) => sum + line.quantity, 0);
+
+    // 2. Reject if at or above total product stock
+    if (totalInCart >= product.stock) {
+      toast.error("That’s all we have in stock.");
+      return false;
+    }
+
+    // 3. Update cart state only after confirming stock is available
     setCart((current) => {
-      const totalInCart = current
-        .filter((line) => line.product.id === product.id)
-        .reduce((sum, line) => sum + line.quantity, 0);
-
-      if (totalInCart >= product.stock) {
-        toast.error("That’s all we have in stock.");
-        return current;
-      }
-
       const existing = current.find((line) => line.product.id === product.id && line.variant === variant);
       return existing
         ? current.map((line) =>
@@ -254,7 +262,10 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           )
         : [...current, { product, quantity: 1, variant }];
     });
-    toast.success(`Added ${product.name} (${variant}) to your cart`);
+
+    // 4. Show success toast ONLY when item was actually added
+    toast.success(`Added ${product.name} (${getVariantLabel(variant)}) to your cart`);
+    return true;
   };
 
   const handleCardAdd = (product: ShopProduct) => {
@@ -899,9 +910,11 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                   disabled={!pickerVariant}
                   onClick={() => {
                     if (pickerProduct && pickerVariant) {
-                      addToCart(pickerProduct, pickerVariant);
-                      setSelectedVariants((curr) => ({ ...curr, [pickerProduct.id]: pickerVariant }));
-                      setPickerProduct(null);
+                      const added = addToCart(pickerProduct, pickerVariant);
+                      if (added) {
+                        setSelectedVariants((curr) => ({ ...curr, [pickerProduct.id]: pickerVariant }));
+                        setPickerProduct(null);
+                      }
                     }
                   }}
                 >
