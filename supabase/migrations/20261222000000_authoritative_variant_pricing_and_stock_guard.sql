@@ -126,7 +126,7 @@ BEGIN
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_items) LOOP
     v_qty := (v_item ->> 'quantity')::integer;
     v_raw_variant := trim(coalesce(v_item ->> 'variant', ''));
-    v_clean_variant := trim(lower(regexp_replace(v_raw_variant, '\s*[:=-]\s*[₦N]?\s*[\d,]+.*$', '')));
+    v_clean_variant := trim(lower(regexp_replace(v_raw_variant, '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$', '', 'i')));
 
     SELECT * INTO v_product
       FROM public.products
@@ -137,15 +137,24 @@ BEGIN
 
     IF v_clean_variant <> '' AND jsonb_typeof(v_product.variants) = 'array' THEN
       FOR v_var_elem IN SELECT value FROM jsonb_array_elements(v_product.variants) LOOP
-        v_price_str := v_var_elem #>> '{}';
-        v_clean_opt := trim(lower(regexp_replace(v_price_str, '\s*[:=-]\s*[₦N]?\s*[\d,]+.*$', '')));
-
-        -- Matches whether client passed clean label ("512GB") or formatted option ("512GB: ₦550,000")
-        IF v_clean_variant = v_clean_opt OR lower(trim(v_raw_variant)) = lower(trim(v_price_str)) THEN
-          IF v_price_str ~* '[:=-]\s*[₦N]?\s*([0-9,]+)' THEN
-            v_unit_price := (regexp_replace(substring(v_price_str from '[:=-]\s*[₦N]?\s*([0-9,]+)'), '[^0-9]', '', 'g'))::integer;
+        IF jsonb_typeof(v_var_elem) = 'object' THEN
+          v_clean_opt := trim(lower(coalesce(v_var_elem ->> 'name', '')));
+          IF v_clean_variant = v_clean_opt THEN
+            IF (v_var_elem ->> 'price') ~ '^[0-9]+$' AND (v_var_elem ->> 'price')::integer > 0 THEN
+              v_unit_price := (v_var_elem ->> 'price')::integer;
+            END IF;
+            EXIT;
           END IF;
-          EXIT;
+        ELSE
+          v_price_str := v_var_elem #>> '{}';
+          v_clean_opt := trim(lower(regexp_replace(v_price_str, '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$', '', 'i')));
+
+          IF v_clean_variant = v_clean_opt OR lower(trim(v_raw_variant)) = lower(trim(v_price_str)) THEN
+            IF v_price_str ~* '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$' THEN
+              v_unit_price := (regexp_replace(substring(v_price_str from '(?i)(?:[:=-]|\()\s*[₦N]\s*([0-9,]+)\s*\)?$'), '[^0-9]', '', 'g'))::integer;
+            END IF;
+            EXIT;
+          END IF;
         END IF;
       END LOOP;
     END IF;
@@ -180,7 +189,7 @@ BEGIN
   FOR v_item IN SELECT value FROM jsonb_array_elements(p_items) LOOP
     v_qty := (v_item ->> 'quantity')::integer;
     v_raw_variant := trim(coalesce(v_item ->> 'variant', ''));
-    v_clean_variant := trim(lower(regexp_replace(v_raw_variant, '\s*[:=-]\s*[₦N]?\s*[\d,]+.*$', '')));
+    v_clean_variant := trim(lower(regexp_replace(v_raw_variant, '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$', '', 'i')));
 
     SELECT * INTO v_product
       FROM public.products
@@ -191,14 +200,24 @@ BEGIN
 
     IF v_clean_variant <> '' AND jsonb_typeof(v_product.variants) = 'array' THEN
       FOR v_var_elem IN SELECT value FROM jsonb_array_elements(v_product.variants) LOOP
-        v_price_str := v_var_elem #>> '{}';
-        v_clean_opt := trim(lower(regexp_replace(v_price_str, '\s*[:=-]\s*[₦N]?\s*[\d,]+.*$', '')));
-
-        IF v_clean_variant = v_clean_opt OR lower(trim(v_raw_variant)) = lower(trim(v_price_str)) THEN
-          IF v_price_str ~* '[:=-]\s*[₦N]?\s*([0-9,]+)' THEN
-            v_unit_price := (regexp_replace(substring(v_price_str from '[:=-]\s*[₦N]?\s*([0-9,]+)'), '[^0-9]', '', 'g'))::integer;
+        IF jsonb_typeof(v_var_elem) = 'object' THEN
+          v_clean_opt := trim(lower(coalesce(v_var_elem ->> 'name', '')));
+          IF v_clean_variant = v_clean_opt THEN
+            IF (v_var_elem ->> 'price') ~ '^[0-9]+$' AND (v_var_elem ->> 'price')::integer > 0 THEN
+              v_unit_price := (v_var_elem ->> 'price')::integer;
+            END IF;
+            EXIT;
           END IF;
-          EXIT;
+        ELSE
+          v_price_str := v_var_elem #>> '{}';
+          v_clean_opt := trim(lower(regexp_replace(v_price_str, '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$', '', 'i')));
+
+          IF v_clean_variant = v_clean_opt OR lower(trim(v_raw_variant)) = lower(trim(v_price_str)) THEN
+            IF v_price_str ~* '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$' THEN
+              v_unit_price := (regexp_replace(substring(v_price_str from '(?i)(?:[:=-]|\()\s*[₦N]\s*([0-9,]+)\s*\)?$'), '[^0-9]', '', 'g'))::integer;
+            END IF;
+            EXIT;
+          END IF;
         END IF;
       END LOOP;
     END IF;
@@ -217,8 +236,8 @@ BEGIN
       v_product.name,
       v_qty,
       v_unit_price,
-      -- Save clean display variant label (e.g. "512GB")
-      coalesce(nullif(regexp_replace(v_raw_variant, '\s*[:=-]\s*[₦N]?\s*[\d,]+.*$', ''), ''), v_raw_variant)
+      -- Save clean display variant label (e.g. "512GB"), leaving "Size - 42" untouched
+      coalesce(nullif(trim(regexp_replace(v_raw_variant, '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$', '', 'i')), ''), v_raw_variant)
     );
 
     UPDATE public.products
