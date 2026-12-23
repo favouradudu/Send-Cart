@@ -46,7 +46,6 @@ DECLARE
   v_price_str text;
   v_clean_opt text;
   v_stock_check record;
-  v_stock_check record;
   v_variant_matched boolean;
 BEGIN
   -- A. Input Shape Validation
