@@ -436,7 +436,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         bankAccountName: profile.bank_account_name || profile.store_name || "",
       });
       const vendorPhone = formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE);
-      const targetUrl = `https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`;
+      const targetUrl = isDemo ? "" : `https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`;
       setWhatsAppUrl(targetUrl);
 
       // Save order record to disk and clear active cart to eliminate duplicate orders on return
@@ -452,15 +452,19 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         localStorage.removeItem(`sendcart_cart_${storeSlug}`);
       } catch {}
 
-      // Deep-link navigation prevents mobile Safari/Chrome popup blockers
-      try {
-        window.location.href = targetUrl;
-      } catch {
-        // Fallback is rendered persistently on the confirmed invoice
+      if (isDemo) {
+        toast.success("Demo order simulated — nothing was sent to WhatsApp.");
+      } else {
+        // Deep-link navigation prevents mobile Safari/Chrome popup blockers
+        try {
+          window.location.href = targetUrl;
+        } catch {
+          // Fallback is rendered persistently on the confirmed invoice
+        }
+
+        toast.success("Order recorded! Send the message on WhatsApp to complete.");
       }
 
-      toast.success("Order recorded! Send the message on WhatsApp to complete.");
-      
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Failed to place order";
       toast.error(message);
@@ -709,20 +713,25 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
 
       <main>
         {lastOrder && !order && (
-          <div className="recent-order-banner" role="region" aria-label="Recent order status">
-            <div className="recent-order-banner-info">
-              <span className="recent-order-pill">Order Recorded</span>
-              <p>
-                <strong>#{lastOrder.order_number}</strong>
-                <span className="recent-order-time"> · Placed {formatOrderTimeAgo(lastOrder.created_at)}</span>
-              </p>
-            </div>
-            <div className="recent-order-banner-actions">
-              <Button asChild size="sm" className="recent-order-whatsapp-btn">
-                <a href={lastOrder.whatsapp_url} target="_blank" rel="noreferrer">
-                  Send on WhatsApp again <ArrowUpRight aria-hidden="true" />
-                </a>
-              </Button>
+          <div className="recent-order-banner-actions">
+              {isDemo ? (
+                <Button
+                  size="sm"
+                  className="recent-order-whatsapp-btn"
+                  onClick={() => {
+                    setOrder(lastOrder);
+                    setCartOpen(true);
+                  }}
+                >
+                  View demo receipt
+                </Button>
+              ) : (
+                <Button asChild size="sm" className="recent-order-whatsapp-btn">
+                  <a href={lastOrder.whatsapp_url} target="_blank" rel="noreferrer">
+                    Send on WhatsApp again <ArrowUpRight aria-hidden="true" />
+                  </a>
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
@@ -886,7 +895,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                       />
                       {hasDiscount && <span className="photo-tag">On sale</span>}
                       <span className="quick-add">
-                        <Plus aria-hidden="true" /> Add to cart {currentVariant ? `· ${currentVariant}` : ""}
+                        <Plus aria-hidden="true" /> Add to cart {currentVariant ? `· ${getVariantLabel(currentVariant)}` : ""}
                       </span>
                       <span className="stock-counter">
                         {product.stock < 1 ? "Just sold out" : `${product.stock} left`}
@@ -941,7 +950,17 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           <div className="note-number">A little<br />note, first.</div>
           <div><p className="eyebrow">Direct from our hands</p><h2>Good style.<br /><em>Good people.</em></h2></div>
           <p className="note-copy">Your order goes straight to us — no middlemen, no fuss. Choose your items, leave the delivery to us, and we’ll confirm your order with you on WhatsApp.</p>
-          <a className="text-arrow-link" href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">Say hello <ArrowRight aria-hidden="true" /></a>
+          {isDemo ? (
+            <button
+              type="button"
+              className="text-arrow-link"
+              onClick={() => toast.info("This is a demo shop — real stores link straight to their seller’s WhatsApp.")}
+            >
+              Say hello <ArrowRight aria-hidden="true" />
+            </button>
+          ) : (
+            <a className="text-arrow-link" href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">Say hello <ArrowRight aria-hidden="true" /></a>
+          )}
         </section>
 
         <footer className="store-footer">
@@ -1117,18 +1136,28 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                       </div>
                     )}
                   </div>
-                  {isDemo && <p className="demo-transfer-note">Demo shop · sample transfer details only. Please don’t send money.</p>}
                   
                   {/* Primary WhatsApp Button */}
                   <div style={{ marginTop: "16px", marginBottom: "8px" }}>
-                    <Button asChild className="w-full" size="lg" style={{ width: "100%", gap: "8px", fontWeight: 600 }}>
-                      <a href={activeWhatsAppUrl} target="_blank" rel="noreferrer">
-                        Send Order on WhatsApp Again <ArrowUpRight aria-hidden="true" />
-                      </a>
-                    </Button>
-                    <p style={{ textAlign: "center", fontSize: "11px", color: "var(--muted-foreground)", marginTop: "6px" }}>
-                      Already sent your message? The seller will confirm your order and delivery shortly.
-                    </p>
+                    {isDemo ? (
+                      <div
+                        className="demo-transfer-note"
+                        style={{ marginTop: 0, textAlign: "center", padding: "12px" }}
+                      >
+                        <strong>This is a demo.</strong> No WhatsApp message was sent. On a real shop, this button opens WhatsApp with the full order ready to send to the seller.
+                      </div>
+                    ) : (
+                      <>
+                        <Button asChild className="w-full" size="lg" style={{ width: "100%", gap: "8px", fontWeight: 600 }}>
+                          <a href={activeWhatsAppUrl} target="_blank" rel="noreferrer">
+                            Send Order on WhatsApp Again <ArrowUpRight aria-hidden="true" />
+                          </a>
+                        </Button>
+                        <p style={{ textAlign: "center", fontSize: "11px", color: "var(--muted-foreground)", marginTop: "6px" }}>
+                          Already sent your message? The seller will confirm your order and delivery shortly.
+                        </p>
+                      </>
+                    )}
                   </div>
 
                   <SheetFooter className="cart-sheet-footer" style={{ marginTop: "8px" }}>
