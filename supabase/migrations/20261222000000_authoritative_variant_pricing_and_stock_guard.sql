@@ -46,6 +46,8 @@ DECLARE
   v_price_str text;
   v_clean_opt text;
   v_stock_check record;
+  v_stock_check record;
+  v_variant_matched boolean;
 BEGIN
   -- A. Input Shape Validation
   IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
@@ -135,11 +137,18 @@ BEGIN
 
     v_unit_price := v_product.price;
 
-    IF v_clean_variant <> '' AND jsonb_typeof(v_product.variants) = 'array' THEN
+    IF jsonb_typeof(v_product.variants) = 'array' AND jsonb_array_length(v_product.variants) > 0 THEN
+      IF v_clean_variant = '' THEN
+        RAISE EXCEPTION 'Please select a valid option for %.', v_product.name;
+      END IF;
+
+      v_variant_matched := false;
+
       FOR v_var_elem IN SELECT value FROM jsonb_array_elements(v_product.variants) LOOP
         IF jsonb_typeof(v_var_elem) = 'object' THEN
           v_clean_opt := trim(lower(coalesce(v_var_elem ->> 'name', '')));
           IF v_clean_variant = v_clean_opt THEN
+            v_variant_matched := true;
             IF (v_var_elem ->> 'price') ~ '^[0-9]+$' AND (v_var_elem ->> 'price')::integer > 0 THEN
               v_unit_price := (v_var_elem ->> 'price')::integer;
             END IF;
@@ -150,6 +159,7 @@ BEGIN
           v_clean_opt := trim(lower(regexp_replace(v_price_str, '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$', '', 'i')));
 
           IF v_clean_variant = v_clean_opt OR lower(trim(v_raw_variant)) = lower(trim(v_price_str)) THEN
+            v_variant_matched := true;
             IF v_price_str ~* '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$' THEN
               v_unit_price := (regexp_replace(substring(v_price_str from '(?i)(?:[:=-]|\()\s*[₦N]\s*([0-9,]+)\s*\)?$'), '[^0-9]', '', 'g'))::integer;
             END IF;
@@ -157,6 +167,10 @@ BEGIN
           END IF;
         END IF;
       END LOOP;
+
+      IF NOT v_variant_matched THEN
+        RAISE EXCEPTION 'Option "%" is not available for %.', v_raw_variant, v_product.name;
+      END IF;
     END IF;
 
     v_subtotal := v_subtotal + v_unit_price * v_qty;
@@ -198,11 +212,18 @@ BEGIN
 
     v_unit_price := v_product.price;
 
-    IF v_clean_variant <> '' AND jsonb_typeof(v_product.variants) = 'array' THEN
+    IF jsonb_typeof(v_product.variants) = 'array' AND jsonb_array_length(v_product.variants) > 0 THEN
+      IF v_clean_variant = '' THEN
+        RAISE EXCEPTION 'Please select a valid option for %.', v_product.name;
+      END IF;
+
+      v_variant_matched := false;
+
       FOR v_var_elem IN SELECT value FROM jsonb_array_elements(v_product.variants) LOOP
         IF jsonb_typeof(v_var_elem) = 'object' THEN
           v_clean_opt := trim(lower(coalesce(v_var_elem ->> 'name', '')));
           IF v_clean_variant = v_clean_opt THEN
+            v_variant_matched := true;
             IF (v_var_elem ->> 'price') ~ '^[0-9]+$' AND (v_var_elem ->> 'price')::integer > 0 THEN
               v_unit_price := (v_var_elem ->> 'price')::integer;
             END IF;
@@ -213,6 +234,7 @@ BEGIN
           v_clean_opt := trim(lower(regexp_replace(v_price_str, '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$', '', 'i')));
 
           IF v_clean_variant = v_clean_opt OR lower(trim(v_raw_variant)) = lower(trim(v_price_str)) THEN
+            v_variant_matched := true;
             IF v_price_str ~* '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$' THEN
               v_unit_price := (regexp_replace(substring(v_price_str from '(?i)(?:[:=-]|\()\s*[₦N]\s*([0-9,]+)\s*\)?$'), '[^0-9]', '', 'g'))::integer;
             END IF;
@@ -220,6 +242,10 @@ BEGIN
           END IF;
         END IF;
       END LOOP;
+
+      IF NOT v_variant_matched THEN
+        RAISE EXCEPTION 'Option "%" is not available for %.', v_raw_variant, v_product.name;
+      END IF;
     END IF;
 
     INSERT INTO public.order_items (
@@ -236,7 +262,6 @@ BEGIN
       v_product.name,
       v_qty,
       v_unit_price,
-      -- Save clean display variant label (e.g. "512GB"), leaving "Size - 42" untouched
       coalesce(nullif(trim(regexp_replace(v_raw_variant, '(\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[0-9,]+\s*\)?$', '', 'i')), ''), v_raw_variant)
     );
 
