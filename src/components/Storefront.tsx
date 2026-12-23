@@ -20,6 +20,8 @@ import {
   ShoppingBag,
   Store,
   X,
+  RotateCcw,
+  WifiOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -143,6 +145,8 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [isLoading, setIsLoading] = useState(() => storeSlug !== DEMO_SLUG);
   const [notFound, setNotFound] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [accountCopied, setAccountCopied] = useState(false);
 
   const isDemo = storeSlug === DEMO_SLUG;
@@ -160,50 +164,82 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         setProfile(DEMO_PROFILE);
         setProducts(DEMO_PRODUCTS);
         setNotFound(false);
+        setLoadError(false);
         setIsLoading(false);
         return;
       }
+
+      setIsLoading(true);
+      setLoadError(false);
+
       try {
-        const { data: shop } = await supabase
+        const { data: shop, error: shopError } = await supabase
           .from("profiles")
           .select("*")
           .eq("store_slug", storeSlug)
           .maybeSingle();
+
         if (!active) return;
+
+        // Network or query error occurred -> Show retry screen, NOT 404
+        if (shopError) {
+          setLoadError(true);
+          setNotFound(false);
+          setIsLoading(false);
+          return;
+        }
+
+        // Clean query with no matching record -> Legitimate 404
         if (!shop) {
           setNotFound(true);
+          setLoadError(false);
           setProducts([]);
           setIsLoading(false);
           return;
         }
+
         setNotFound(false);
-        const { data: catalog } = await supabase
+        setLoadError(false);
+
+        const { data: catalog, error: catalogError } = await supabase
           .from("products")
           .select("*")
           .eq("vendor_id", shop.id)
           .eq("visible", true)
           .order("created_at", { ascending: false });
+
         if (!active) return;
+
+        if (catalogError) {
+          setLoadError(true);
+          setIsLoading(false);
+          return;
+        }
+
         setProfile(shop as unknown as ShopProfile);
         setProducts((catalog ?? []) as unknown as ShopProduct[]);
-
+        
         // Auto-select the vendor's primary delivery zone
         const shopZones = shop.delivery_zones ? Object.keys(shop.delivery_zones) : [];
         if (shopZones[0]) {
           setDeliveryZone(shopZones[0]);
         }
       } catch {
-        if (active) toast.error("This shop could not be opened just now.");
+        if (active) {
+          setLoadError(true);
+          setNotFound(false);
+          toast.error("Network issue. Please tap retry to open this shop.");
+        }
       } finally {
         if (active) setIsLoading(false);
       }
     };
+
     void load();
     return () => {
       active = false;
     };
-  }, [isDemo, storeSlug]);
-
+  }, [isDemo, storeSlug, reloadKey]);
   const categories = useMemo(
     () => ["All items", ...new Set(products.filter((item) => item.visible).map((item) => item.category))],
     [products],
@@ -455,6 +491,69 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     setCheckoutStep("bag");
     setCartOpen(false);
   };
+
+  if (loadError && !isDemo) {
+    return (
+      <div
+        className="storefront min-h-screen bg-background text-foreground flex flex-col"
+        data-theme="modern"
+      >
+        <header className="store-header">
+          <a href="/" aria-label="SendCart home" style={{ textDecoration: "none" }}>
+            <SendCartLogo size="md" variant="light" />
+          </a>
+          <div className="store-header-actions">
+            <ThemeToggle />
+          </div>
+        </header>
+
+        <main className="flex-1 flex items-center justify-center px-4 py-16">
+          <div className="max-w-md w-full text-center space-y-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-muted/60 text-muted-foreground border border-border mx-auto">
+              <WifiOff className="w-8 h-8 opacity-80" aria-hidden="true" />
+            </div>
+
+            <div className="space-y-2">
+              <p className="eyebrow" style={{ justifyContent: "center" }}>
+                <span aria-hidden="true" />
+                <span>CONNECTION ISSUE · COULDN’T LOAD STORE</span>
+              </p>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                Check your network connection
+              </h1>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                We couldn’t reach the catalog for{" "}
+                <code className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">
+                  /s/{storeSlug}
+                </code>
+                . This is usually caused by a momentary internet interruption.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+              <Button
+                onClick={() => setReloadKey((prev) => prev + 1)}
+                className="w-full sm:w-auto gap-2"
+              >
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                <span>Try again</span>
+              </Button>
+              <Button asChild variant="outline" className="w-full sm:w-auto">
+                <a href="/">SendCart Home</a>
+              </Button>
+            </div>
+          </div>
+        </main>
+
+        <footer className="store-footer">
+          <a href="/" style={{ textDecoration: "none" }}>
+            <SendCartLogo size="md" variant="light" />
+          </a>
+          <span>Non-custodial sovereign retail infrastructure. Direct orders. Direct payments.</span>
+        </footer>
+      </div>
+    );
+  }
 
   if (notFound) {
     return (
