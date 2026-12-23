@@ -19,14 +19,15 @@ export type StoreTheme = "editorial" | "modern" | "bold";
 export type ShopPlan = "free" | "pro" | "power" | "unlimited";
 
 /**
- * Parses variant strings such as "256GB: 490000", "512GB: ₦550,000", or plain "S"
+ * Parses variant objects ({ name, price }) or strings with an explicit currency marker
+ * such as "256GB: ₦490,000", "512GB: N550000", or plain "Size - 42" (uses basePrice).
  */
 export function parseVariant(raw: unknown, basePrice: number): { name: string; price: number } {
   if (typeof raw === "object" && raw !== null && "name" in raw) {
-    return { name: String((raw as any).name).trim(), price: Number((raw as any).price) || basePrice };
+    return { name: String((raw as { name: unknown }).name).trim(), price: Number((raw as { price?: unknown }).price) || basePrice };
   }
   const str = String(raw).trim();
-  const match = str.match(/^(.+?)(?:\s*[:=-]\s*|\s*\(\s*)[₦N]?\s*([\d,]+)\s*\)?$/i);
+  const match = str.match(/^(.+?)(?:\s*[:=-]\s*|\s*\(\s*)[₦N]\s*([\d,]+)\s*\)?$/i);
   if (match && match[1] && match[2]) {
     const name = match[1].trim();
     const priceNum = parseInt(match[2].replace(/,/g, ""), 10);
@@ -39,12 +40,13 @@ export function parseVariant(raw: unknown, basePrice: number): { name: string; p
 
 export function getVariantLabel(raw: unknown): string {
   if (typeof raw === "object" && raw !== null && "name" in raw) {
-    return String((raw as any).name).trim();
+    return String((raw as { name: unknown }).name).trim();
   }
   const str = String(raw).trim();
-  const match = str.match(/^(.+?)(?:\s*[:=-]\s*|\s*\(\s*)[₦N]?\s*[\d,]+\s*\)?$/i);
+  const match = str.match(/^(.+?)(?:\s*[:=-]\s*|\s*\(\s*)[₦N]\s*[\d,]+\s*\)?$/i);
   return match && match[1] ? match[1].trim() : str;
 }
+
 
 export function getVariantPrice(product: ShopProduct, variantName: string): number {
   if (!variantName || !product.variants?.length) return product.price;
