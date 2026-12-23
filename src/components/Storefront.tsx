@@ -760,6 +760,13 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
               {filteredProducts.map((product, index) => {
                 const selected = selectedVariants[product.id];
                 const currentVariant = selected ?? (product.variants.length === 1 ? (product.variants[0] ?? "") : "");
+                const currentPrice = currentVariant
+                  ? getVariantPrice(product, currentVariant)
+                  : getProductPriceRange(product).hasRange
+                    ? getProductPriceRange(product).min
+                    : product.price;
+                const hasDiscount = Boolean(product.compare_at_price && product.compare_at_price > currentPrice);
+
                 return (
                   <article className="product-card" key={product.id}>
                     <button
@@ -777,7 +784,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                         decoding="async"
                         fetchPriority={index === 0 ? "high" : "auto"}
                       />
-                      {product.compare_at_price && <span className="photo-tag">On sale</span>}
+                      {hasDiscount && <span className="photo-tag">On sale</span>}
                       <span className="quick-add">
                         <Plus aria-hidden="true" /> Add to cart {currentVariant ? `· ${currentVariant}` : ""}
                       </span>
@@ -793,12 +800,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                       <div className="product-price">
                         <span>
                           {currentVariant
-                            ? formatNaira(getVariantPrice(product, currentVariant))
+                            ? formatNaira(currentPrice)
                             : getProductPriceRange(product).hasRange
-                              ? `From ${formatNaira(getProductPriceRange(product).min)}`
-                              : formatNaira(product.price)}
+                              ? `From ${formatNaira(currentPrice)}`
+                              : formatNaira(currentPrice)}
                         </span>
-                        {product.compare_at_price && <del>{formatNaira(product.compare_at_price)}</del>}
+                        {hasDiscount && <del>{formatNaira(product.compare_at_price!)}</del>}
                       </div>
                     </div>
                     <div className="product-variants" role="group" aria-label={`Options for ${product.name}`}>
