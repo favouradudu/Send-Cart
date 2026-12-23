@@ -487,6 +487,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
 
             <div className="space-y-2">
               <p className="eyebrow" style={{ justifyContent: "center" }}>
+                <span aria-hidden="true" />
                 <span>404 · STORE NOT FOUND</span>
               </p>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
