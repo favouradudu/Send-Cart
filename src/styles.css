@@ -145,7 +145,7 @@
 .verified-marker svg { width:14px;height:14px; }
 .signature-location { margin-left:10px;padding-left:12px;border-left:1px solid var(--border);font-weight:400;color:var(--muted-foreground); }
 .eyebrow { display:flex;align-items:center;gap:8px;color:var(--muted-foreground);font-size:9px;line-height:1.5;text-transform:uppercase;letter-spacing:.1em;font-weight:600; }
-.eyebrow>span:first-child { width:17px;height:1px;background:currentColor; }
+.eyebrow>span:first-child:empty { width:17px;height:1px;background:currentColor; }
 .editorial-copy h1,.section-intro h2,.small-business-note h2,.auth-card h1 { 
   font-family: var(--font-display);
   font-weight: 400;
