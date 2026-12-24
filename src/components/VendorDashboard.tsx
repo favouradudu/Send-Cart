@@ -659,7 +659,7 @@ export function VendorDashboard() {
     setAuthBusy(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/dashboard`,
+        redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
       toast.success(`Password reset link sent to ${email.trim()}. Check your email.`);
