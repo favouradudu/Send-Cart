@@ -1081,7 +1081,9 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             (() => {
               const displayOrder = order || lastOrder!;
               const savedWhatsAppUrl =
-                "whatsapp_url" in displayOrder ? displayOrder.whatsapp_url : undefined;
+                "whatsapp_url" in displayOrder && typeof displayOrder.whatsapp_url === "string"
+                  ? displayOrder.whatsapp_url
+                  : undefined;
               const activeWhatsAppUrl =
                 whatsAppUrl ||
                 savedWhatsAppUrl ||
