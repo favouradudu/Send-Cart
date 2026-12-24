@@ -1080,7 +1080,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             /* ================= STEP 3: ORDER CONFIRMED / INVOICE ================= */
             (() => {
               const displayOrder = order || lastOrder!;
-              const activeWhatsAppUrl = whatsAppUrl || displayOrder.whatsapp_url || `https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`;
+              const savedWhatsAppUrl =
+                "whatsapp_url" in displayOrder ? displayOrder.whatsapp_url : undefined;
+              const activeWhatsAppUrl =
+                whatsAppUrl ||
+                savedWhatsAppUrl ||
+                `https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`;
               return (
                 <>
                   <SheetHeader className="cart-sheet-heading">
