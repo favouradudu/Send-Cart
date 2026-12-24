@@ -19,7 +19,6 @@ import {
   Instagram,
   Lock,
   LogOut,
-  Mail,
   Minus,
   Package,
   Palette,
@@ -205,7 +204,6 @@ export function VendorDashboard() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
-  const [awaitingEmailConfirm, setAwaitingEmailConfirm] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [isEmailConfirmed, setIsEmailConfirmed] = useState<boolean>(true);
   const [resendingVerification, setResendingVerification] = useState(false);
@@ -633,8 +631,8 @@ export function VendorDashboard() {
           return;
         }
 
-        setAwaitingEmailConfirm(true);
-        toast.success("Verification link sent! Check your inbox.");
+        setAuthMode("signin");
+        toast.info("Your account was created. Please sign in to open your shop.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
@@ -1033,91 +1031,6 @@ export function VendorDashboard() {
   );
   
   if (!userId || !profile) {
-    if (awaitingEmailConfirm) {
-      return (
-        <main className="auth-page">
-          <a href="/" className="auth-back-link"><ArrowRight className="back-arrow" /> Back to the shop</a>
-          <div className="auth-card">
-            <span className="auth-monogram" style={{ display: "grid", placeItems: "center" }}>
-              <Mail style={{ width: "20px", height: "20px" }} />
-            </span>
-            <p className="eyebrow"><span /> One last step</p>
-            <h1>Check your inbox.</h1>
-            <p className="auth-description">
-              We sent a verification link to <strong>{email.trim()}</strong>. Click the link in that email to confirm your account and open your store.
-            </p>
-
-            <Button
-              className="auth-submit"
-              asChild
-              style={{ marginTop: "12px" }}
-            >
-              <a href={`mailto:${email.trim()}`}>
-                Open Email App <Mail style={{ marginLeft: "6px", width: "13px", height: "13px" }} />
-              </a>
-            </Button>
-
-             <Button
-              variant="outline"
-              className="social-login-button"
-              style={{ marginTop: "10px" }}
-              disabled={authBusy}
-              onClick={async () => {
-                setAuthBusy(true);
-                try {
-                  // 1. Check if the user already confirmed via link in another tab/window
-                  const { data: userData } = await supabase.auth.getUser();
-                  if (userData?.user) {
-                    setUserId(userData.user.id);
-                    setAwaitingEmailConfirm(false);
-                    toast.success("Email confirmed! Welcome to your dashboard.");
-                    return;
-                  }
-
-                  // 2. If session isn't cached yet, attempt sign-in with the password they entered during signup
-                  if (password) {
-                    const { data, error } = await supabase.auth.signInWithPassword({
-                      email: email.trim(),
-                      password,
-                    });
-                    if (!error && data?.user) {
-                      setUserId(data.user.id);
-                      setAwaitingEmailConfirm(false);
-                      toast.success("Welcome back to your shop.");
-                      return;
-                    }
-                  }
-
-                  toast.info("Account not verified yet. Please check your inbox or spam folder.");
-                } catch {
-                  setAwaitingEmailConfirm(false);
-                  setAuthMode("signin");
-                } finally {
-                  setAuthBusy(false);
-                }
-              }}
-            >
-              {authBusy ? "Checking status…" : "I’ve confirmed my email · Enter Store"}
-            </Button>
-
-            <p className="auth-switch" style={{ marginTop: "20px" }}>
-              Wrong email or didn’t get it?{" "}
-              <button
-                type="button"
-                onClick={() => setAwaitingEmailConfirm(false)}
-              >
-                Try again
-              </button>
-            </p>
-
-            <p className="auth-footnote">
-              Can't find the email? Please check your Spam or Promotions folder. It usually arrives in less than a minute.
-            </p>
-          </div>
-        </main>
-      );
-    }
-
         if (authMode === "forgot") {
       return (
         <main className="auth-page">
