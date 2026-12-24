@@ -50,17 +50,18 @@ function ResetPasswordPage() {
       }
     });
 
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session && isRecoveryHash) {
         setStatus("ready");
       } else if (isRecoveryHash) {
         // Wait briefly for the auth client to finish exchanging the recovery token
-        const timer = setTimeout(() => {
+        timer = setTimeout(() => {
           supabase.auth.getSession().then(({ data }) => {
             setStatus(data.session ? "ready" : "invalid");
           });
         }, 2500);
-        return () => clearTimeout(timer);
       } else if (session) {
         // Recovery hash may already have been consumed before mount
         setStatus("ready");
@@ -70,6 +71,7 @@ function ResetPasswordPage() {
     });
 
     return () => {
+      if (timer) clearTimeout(timer);
       subscription.unsubscribe();
     };
   }, []);
