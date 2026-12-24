@@ -26,20 +26,22 @@ function AuthCallbackPage() {
       }
     });
 
+        let timer: ReturnType<typeof setTimeout> | undefined;
+
     // 2. Check if session is already hydrated
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
         void navigate({ to: "/dashboard" });
       } else {
         // Fallback: If no session after 3 seconds, route to dashboard where user can retry
-        const timer = setTimeout(() => {
+        timer = setTimeout(() => {
           void navigate({ to: "/dashboard" });
         }, 3000);
-        return () => clearTimeout(timer);
       }
     });
 
     return () => {
+      if (timer) clearTimeout(timer);
       subscription.unsubscribe();
     };
   }, [navigate]);
