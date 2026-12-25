@@ -40,7 +40,6 @@ import {
   DEMO_PROFILE,
   DEMO_PRODUCTS,
   DEMO_SLUG,
-  DEMO_VENDOR_PHONE,
   buildWhatsAppOrderMessage,
   formatNaira,
   formatWhatsAppPhone,
@@ -339,14 +338,10 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     });
   };
   
-  const placeOrder = async () => {
-    if (submittingOrder) return;
-
-    if (cart.length === 0) {
-      toast.error("Your cart is empty. Please add an item first.");
-      setCheckoutStep("bag");
+      if (!isDemo && !formatWhatsAppPhone(profile.whatsapp_phone || "")) {
+      toast.error("This shop hasn't finished setting up its WhatsApp number yet.");
       return;
-    }
+      }
 
     const cleanName = customerName.trim();
     if (cleanName.length < 2) {
@@ -437,8 +432,11 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         bankAccount: profile.bank_account || "",
         bankAccountName: profile.bank_account_name || profile.store_name || "",
       });
-      const vendorPhone = formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE);
-      const targetUrl = isDemo ? "" : `https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`;
+      const vendorPhone = formatWhatsAppPhone(profile.whatsapp_phone || "");
+      const targetUrl =
+        isDemo || !vendorPhone
+          ? ""
+          : `https://wa.me/${vendorPhone}?text=${encodeURIComponent(text)}`;
       setWhatsAppUrl(targetUrl);
 
       // Save order record to disk and clear active cart to eliminate duplicate orders on return
@@ -965,10 +963,16 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           {isDemo ? (
             <button
               type="button"
+             ) : formatWhatsAppPhone(profile.whatsapp_phone || "") ? (
+            <a
               className="text-arrow-link"
-              onClick={() => toast.info("This is a demo shop — real stores link straight to their seller’s WhatsApp.")}
+              href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || "")}`}
+              target="_blank"
+              rel="noreferrer"
             >
               Say hello <ArrowRight aria-hidden="true" />
+            </a>
+          ) : null}
             </button>
           ) : (
             <a className="text-arrow-link" href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">Say hello <ArrowRight aria-hidden="true" /></a>
@@ -1109,10 +1113,11 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 "whatsapp_url" in displayOrder && typeof displayOrder.whatsapp_url === "string"
                   ? displayOrder.whatsapp_url
                   : undefined;
+              const fallbackPhone = formatWhatsAppPhone(profile.whatsapp_phone || "");
               const activeWhatsAppUrl =
                 whatsAppUrl ||
                 savedWhatsAppUrl ||
-                `https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`;
+                (fallbackPhone ? `https://wa.me/${fallbackPhone}` : "");
               return (
                 <>
                   <SheetHeader className="cart-sheet-heading">
