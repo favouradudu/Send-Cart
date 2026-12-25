@@ -94,6 +94,7 @@ export type ShopProfile = {
   plan: ShopPlan;
   order_credits: number;
   store_theme?: StoreTheme;
+  store_active?: boolean;
 };
  
 export const DEFAULT_DELIVERY_ZONES: Record<string, { fee: number }> = {
