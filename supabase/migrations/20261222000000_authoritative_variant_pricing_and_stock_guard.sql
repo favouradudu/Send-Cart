@@ -37,6 +37,7 @@ DECLARE
   v_subtotal integer := 0;
   v_item jsonb;
   v_product record;
+  v_whatsapp_phone text;
   v_qty integer;
   v_order record;
   v_raw_variant text;
@@ -66,14 +67,18 @@ BEGIN
   END IF;
 
   -- B. Vendor Profile, Store Status & Monthly Quota
-  SELECT plan, coalesce(order_credits, 0), coalesce(delivery_zones, '{}'::jsonb), coalesce(store_active, true)
-    INTO v_plan, v_credits, v_zones, v_store_active
+  SELECT plan, coalesce(order_credits, 0), coalesce(delivery_zones, '{}'::jsonb), coalesce(store_active, false), coalesce(whatsapp_phone, '')
+    INTO v_plan, v_credits, v_zones, v_store_active, v_whatsapp_phone
     FROM public.profiles
     WHERE id = p_vendor_id
     FOR UPDATE;
 
   IF NOT FOUND OR NOT v_store_active THEN
     RAISE EXCEPTION 'This store is currently unavailable';
+  END IF;
+
+  IF length(regexp_replace(v_whatsapp_phone, '[^0-9]', '', 'g')) < 8 THEN
+    RAISE EXCEPTION 'This store is not ready to accept orders yet';
   END IF;
 
   SELECT count(*) INTO v_month_count
