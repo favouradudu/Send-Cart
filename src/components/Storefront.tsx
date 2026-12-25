@@ -1195,7 +1195,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                       >
                         <strong>This is a demo.</strong> No WhatsApp message was sent. On a real shop, this button opens WhatsApp with the full order ready to send to the seller.
                       </div>
-                    ) : (
+                      ) : activeWhatsAppUrl ? (
                       <>
                         <Button asChild className="w-full" size="lg" style={{ width: "100%", gap: "8px", fontWeight: 600 }}>
                           <a href={activeWhatsAppUrl} target="_blank" rel="noreferrer">
@@ -1206,8 +1206,11 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                           Already sent your message? The seller will confirm your order and delivery shortly.
                         </p>
                       </>
+                    ) : (
+                      <p style={{ textAlign: "center", fontSize: "12px", color: "var(--muted-foreground)", marginTop: "6px" }}>
+                        This seller has not added a WhatsApp number yet.
+                      </p>
                     )}
-                  </div>
 
                   <SheetFooter className="cart-sheet-footer" style={{ marginTop: "8px" }}>
                     {!isDemo && (
