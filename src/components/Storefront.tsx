@@ -46,6 +46,7 @@ import {
   formatWhatsAppPhone,
   getDeliveryFeeLabel,
   getVariantLabel,
+  getProductImages,
   getVariantPrice,
   getProductPriceRange,
   parseVariant,
@@ -119,6 +120,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
   const [pickerProduct, setPickerProduct] = useState<ShopProduct | null>(null);
   const [pickerVariant, setPickerVariant] = useState<string>("");
+  const [pickerImageIndex, setPickerImageIndex] = useState(0);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -1001,7 +1003,30 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 <SheetDescription>Pick your preferred option before adding to cart.</SheetDescription>
               </SheetHeader>
               <div className="variant-picker-product">
-                <img src={pickerProduct.image_url} alt="" width={64} height={80} />
+                {(() => {
+                  const imgs = getProductImages(pickerProduct);
+                  const activeImg = imgs[pickerImageIndex] ?? pickerProduct.image_url;
+                  return (
+                    <div className="variant-picker-gallery">
+                      <img src={activeImg} alt={pickerProduct.name} width={64} height={80} />
+                      {imgs.length > 1 && (
+                        <div className="variant-picker-thumbs">
+                          {imgs.map((url, idx) => (
+                            <button
+                              type="button"
+                              key={`${url}-${idx}`}
+                              className={idx === pickerImageIndex ? "is-active" : ""}
+                              onClick={() => setPickerImageIndex(idx)}
+                              aria-label={`View photo ${idx + 1}`}
+                            >
+                              <img src={url} alt="" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
                 <div className="variant-picker-details">
                 <span className="product-category">{pickerProduct.category}</span>
                   <h3>{pickerProduct.name}</h3>
