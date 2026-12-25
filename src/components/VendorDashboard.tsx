@@ -1845,6 +1845,7 @@ export function VendorDashboard() {
                 </Button>
               </div>
             </div>
+          </div>
 
           {/* --- INSERTION 3: Filter Tabs --- */}
           <div className="product-filter-tabs">
