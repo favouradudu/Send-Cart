@@ -11,8 +11,15 @@ export type ShopProduct = {
   stock: number;
   variants: string[];
   image_url: string;
+  images?: string[];
   visible: boolean;
 };
+
+export function getProductImages(product: Pick<ShopProduct, "image_url" | "images">): string[] {
+  const list = (product.images ?? []).map((url) => url.trim()).filter(Boolean);
+  if (list.length > 0) return list;
+  return product.image_url?.trim() ? [product.image_url.trim()] : [];
+}
 
 export type StoreTheme = "editorial" | "modern" | "bold";
 
