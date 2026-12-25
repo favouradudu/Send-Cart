@@ -227,6 +227,8 @@ export function VendorDashboard() {
   const [dispatchModalOpen, setDispatchModalOpen] = useState(false);
   const [dispatchImageUrl, setDispatchImageUrl] = useState<string | null>(null);
   
+  type VariantRow = { name: string; price: string };
+
   const [draftProduct, setDraftProduct] = useState({
     name: "",
     category: "New Arrivals",
@@ -234,10 +236,56 @@ export function VendorDashboard() {
     price: "",
     compare_at_price: "",
     stock: "",
-    variants: "",
-    image_url: "",
+    variantRows: [] as VariantRow[],
+    images: [] as string[],
+    imageLinkInput: "",
     visible: true,
   });
+
+  const addVariantRow = (name = "", price = "") => {
+    setDraftProduct((prev) => ({
+      ...prev,
+      variantRows: [...prev.variantRows, { name, price }],
+    }));
+  };
+
+  const updateVariantRow = (index: number, field: "name" | "price", value: string) => {
+    setDraftProduct((prev) => ({
+      ...prev,
+      variantRows: prev.variantRows.map((row, i) =>
+        i === index ? { ...row, [field]: value } : row
+      ),
+    }));
+  };
+
+  const removeVariantRow = (index: number) => {
+    setDraftProduct((prev) => ({
+      ...prev,
+      variantRows: prev.variantRows.filter((_, i) => i !== index),
+    }));
+  };
+
+  const addImageLink = () => {
+    const url = draftProduct.imageLinkInput.trim();
+    if (!url) return;
+    if (draftProduct.images.length >= 4) {
+      toast.error("You can add up to 4 photos per item.");
+      return;
+    }
+    setDraftProduct((prev) => ({
+      ...prev,
+      images: prev.images.includes(url) ? prev.images : [...prev.images, url],
+      imageLinkInput: "",
+    }));
+  };
+
+  const removeProductImage = (index: number) => {
+    setDraftProduct((prev) => ({
+      ...prev,
+      images: prev.images.filter((_, i) => i !== index),
+    }));
+  };
+  
   const [productFilter, setProductFilter] = useState<"all" | "active" | "archived">("all");
   const [newZone, setNewZone] = useState("");
   const [newZoneFee, setNewZoneFee] = useState("");
@@ -268,8 +316,67 @@ export function VendorDashboard() {
   };
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0) return;
+
+    const remaining = 4 - draftProduct.images.length;
+    if (remaining <= 0) {
+      toast.error("You can add up to 4 photos per item.");
+      if (event.target) event.target.value = "";
+      return;
+    }
+
+    const toUpload = files.slice(0, remaining);
+    if (!userId) {
+      toast.error("Please sign in to upload photos.");
+      return;
+    }
+
+    try {
+      const uploadedUrls: string[] = [];
+      for (let i = 0; i < toUpload.length; i += 1) {
+        const file = toUpload[i];
+        if (!file || !file.type.startsWith("image/")) {
+          toast.error("Please select image files (JPG, PNG, WebP).");
+          continue;
+        }
+        if (file.size > 25 * 1024 * 1024) {
+          toast.error("A photo was over 25MB and was skipped.");
+          continue;
+        }
+        setUploadStep(`Shrinking photo ${i + 1}/${toUpload.length}…`);
+        const { blob: compressedBlob, ext, mimeType } = await compressImage(file, 1400, 0.80);
+        setUploadStep(`Saving photo ${i + 1}/${toUpload.length}…`);
+        const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error: uploadError } = await supabase.storage
+          .from("store-media")
+          .upload(filePath, compressedBlob, {
+            contentType: mimeType,
+            cacheControl: "31536000",
+            upsert: true,
+          });
+        if (uploadError) throw uploadError;
+        const { data: urlData } = supabase.storage.from("store-media").getPublicUrl(filePath);
+        uploadedUrls.push(urlData.publicUrl);
+      }
+      if (uploadedUrls.length > 0) {
+        setDraftProduct((prev) => ({
+          ...prev,
+          images: [...prev.images, ...uploadedUrls].slice(0, 4),
+        }));
+        toast.success(
+          uploadedUrls.length === 1
+            ? "Photo uploaded successfully!"
+            : `${uploadedUrls.length} photos uploaded!`
+        );
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Upload failed";
+      toast.error(`Could not upload photo: ${message}`);
+    } finally {
+      setUploadStep(null);
+      if (event.target) event.target.value = "";
+    }
 
     if (!file.type.startsWith("image/")) {
       toast.error("Please select an image file (JPG, PNG, WebP).");
@@ -694,20 +801,32 @@ export function VendorDashboard() {
     toast.success("You’re signed out.");
   };
 
-  const resetProductForm = () => {
+  const resetProductForm = (keepCategory?: string) => {
     setDraftProduct({
       name: "",
-      category: "New Arrivals",
+      category: keepCategory || "New Arrivals",
       description: "",
       price: "",
       compare_at_price: "",
       stock: "",
-      variants: "",
-      image_url: "",
+      variantRows: [],
+      images: [],
+      imageLinkInput: "",
       visible: true,
     });
     setEditingProductId(null);
   };
+
+  const toVariantRows = (variants: string[] | undefined, basePrice: number): VariantRow[] =>
+    (variants ?? [])
+      .filter(Boolean)
+      .map((raw) => {
+        const parsed = parseVariant(raw, basePrice);
+        return {
+          name: parsed.name,
+          price: parsed.price !== basePrice ? String(parsed.price) : "",
+        };
+      });
 
   const editProduct = (product: ShopProduct) => {
     setDraftProduct({
@@ -717,21 +836,45 @@ export function VendorDashboard() {
       price: String(product.price),
       compare_at_price: product.compare_at_price ? String(product.compare_at_price) : "",
       stock: String(product.stock),
-      variants: (product.variants ?? []).filter(Boolean).join(", "),
-      image_url: product.image_url,
+      variantRows: toVariantRows(product.variants, product.price),
+      images: getProductImages(product),
+      imageLinkInput: "",
       visible: product.visible,
     });
     setEditingProductId(product.id);
     document.getElementById("product-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  
-  const saveProduct = async () => {
-    if (!userId || !draftProduct.name.trim() || !draftProduct.price || !draftProduct.stock || !draftProduct.image_url.trim()) {
-      toast.error("Add a name, photo link, price and stock quantity first.");
+
+  const duplicateProduct = (product: ShopProduct) => {
+    setDraftProduct({
+      name: `${product.name} (Copy)`,
+      category: product.category,
+      description: product.description,
+      price: String(product.price),
+      compare_at_price: product.compare_at_price ? String(product.compare_at_price) : "",
+      stock: String(product.stock),
+      variantRows: toVariantRows(product.variants, product.price),
+      images: getProductImages(product),
+      imageLinkInput: "",
+      visible: true,
+    });
+    setEditingProductId(null);
+    toast.info("Copied! Update the name or photo and save.");
+    document.getElementById("product-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => document.getElementById("product-name")?.focus(), 200);
+  };
+
+  const saveProduct = async (addAnother = false) => {
+    const allImages = [
+      ...draftProduct.images,
+      ...(draftProduct.imageLinkInput.trim() ? [draftProduct.imageLinkInput.trim()] : []),
+    ].slice(0, 4);
+
+    if (!userId || !draftProduct.name.trim() || !draftProduct.price || !draftProduct.stock || allImages.length === 0) {
+      toast.error("Add a name, at least one photo, price, and stock quantity first.");
       return;
     }
 
-    // Auto-save to Backroom/Archive if active slots are full
     let finalVisibility = draftProduct.visible;
     const currentIsVisible = editingProductId ? products.find((p) => p.id === editingProductId)?.visible : false;
     const isClaimingSlot = finalVisibility && (!editingProductId || !currentIsVisible);
@@ -748,6 +891,25 @@ export function VendorDashboard() {
       toast.error("Check the price and stock values. Sale price must be lower than the original.");
       return;
     }
+
+    // Serialize Option name + optional Price rows so the live RPC parses them accurately
+    const variants: string[] = [];
+    for (const row of draftProduct.variantRows) {
+      const name = row.name.trim();
+      if (!name) continue;
+      const customPriceRaw = row.price.trim();
+      if (customPriceRaw) {
+        const customPrice = Number(customPriceRaw);
+        if (!Number.isSafeInteger(customPrice) || customPrice <= 0) {
+          toast.error(`Enter a valid price for option "${name}" (or leave it blank to use the base price).`);
+          return;
+        }
+        variants.push(`${name}: ₦${customPrice.toLocaleString("en-NG")}`);
+      } else {
+        variants.push(name);
+      }
+    }
+
     const values = {
       vendor_id: userId,
       name: draftProduct.name.trim(),
@@ -756,23 +918,44 @@ export function VendorDashboard() {
       price,
       compare_at_price: draftProduct.compare_at_price ? compareAt : null,
       stock,
-      variants: draftProduct.variants.split(",").map((value) => value.trim()).filter(Boolean),
-      image_url: draftProduct.image_url.trim(),
+      variants,
+      image_url: allImages[0] ?? "",
+      images: allImages,
       visible: finalVisibility,
     };
+
     setBusy(true);
     const result = editingProductId
       ? await supabase.from("products").update(values).eq("id", editingProductId).eq("vendor_id", userId).select().single()
       : await supabase.from("products").insert(values).select().single();
     setBusy(false);
+
     if (result.error) {
       toast.error("We couldn’t save this product. Please check the details and try again.");
       return;
     }
+
     const saved = result.data as unknown as ShopProduct;
-    setProducts((current) => editingProductId ? current.map((product) => product.id === saved.id ? saved : product) : [saved, ...current]);
-    toast.success(editingProductId ? "Product updated." : finalVisibility ? "Product live on storefront." : "Saved to Backroom / Archive.");
-    resetProductForm();
+    setProducts((current) =>
+      editingProductId
+        ? current.map((product) => (product.id === saved.id ? saved : product))
+        : [saved, ...current]
+    );
+    toast.success(
+      editingProductId
+        ? "Product updated."
+        : finalVisibility
+          ? "Product live on storefront."
+          : "Saved to Backroom / Archive."
+    );
+
+    if (addAnother && !editingProductId) {
+      resetProductForm(draftProduct.category);
+      document.getElementById("product-editor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => document.getElementById("product-name")?.focus(), 150);
+    } else {
+      resetProductForm();
+    }
   };
 
   const toggleProduct = async (product: ShopProduct) => {
@@ -1475,97 +1658,165 @@ export function VendorDashboard() {
             </div>
             <div className="product-editor" id="product-editor"><div className="product-editor-heading"><div><p className="eyebrow">{editingProductId ? "Update listing" : "New listing"}</p><h3>{editingProductId ? "Edit product" : "Add to your shop"}</h3></div>{editingProductId && <Button variant="ghost" size="icon" aria-label="Cancel editing" onClick={resetProductForm}><X /></Button>}</div><div className="product-form-grid"><div className="form-span-two"><label htmlFor="product-name">Product name</label><Input id="product-name" placeholder="e.g. iPhone 13 Pro, Amber Vanilla Oil, or Linen Set" value={draftProduct.name} onChange={(event) => setDraftProduct({ ...draftProduct, name: event.target.value })} /></div><div><label htmlFor="product-category">Category / Tag</label><select className="dashboard-select" id="product-category" value={draftProduct.category} onChange={(event) => setDraftProduct({ ...draftProduct, category: event.target.value })}><option>Best Sellers</option><option>New Arrivals</option><option>Sale</option></select></div><div><label htmlFor="product-price">Price · ₦</label><Input id="product-price" type="number" min="0" inputMode="numeric" placeholder="48500" value={draftProduct.price} onChange={(event) => setDraftProduct({ ...draftProduct, price: event.target.value })} /></div><div><label htmlFor="product-sale-price">Original price, if on sale</label><Input id="product-sale-price" type="number" min="0" inputMode="numeric" placeholder="Optional" value={draftProduct.compare_at_price} onChange={(event) => setDraftProduct({ ...draftProduct, compare_at_price: event.target.value })} /></div><div><label htmlFor="product-stock">Available stock / quantity</label><Input id="product-stock" type="number" min="0" inputMode="numeric" placeholder="5" value={draftProduct.stock} onChange={(event) => setDraftProduct({ ...draftProduct, stock: event.target.value })} /></div>
               <div className="form-span-two">
-                <label htmlFor="product-image">Product photo</label>
-               <div className="photo-upload-row">
-                 <input
-                  type="file"
-                  id="product-file-input"
-                  accept="image/*"
-                  className="hidden"
-                  disabled={Boolean(uploadStep)}
-                  onChange={(event) => void handlePhotoUpload(event)}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="photo-upload-btn"
-                  disabled={Boolean(uploadStep)}
-                  onClick={() => document.getElementById("product-file-input")?.click()}
-                >
-                  <Upload size={16} /> {uploadStep || "Upload photo"}
-                </Button>
-        
-                <span className="photo upoad-or">or paste an image link:</span>
+                <label htmlFor="product-image">
+                  Product photos <span>· Up to 4 angles (first photo is the cover)</span>
+                </label>
+                <div className="photo-upload-row">
+                  <input
+                    type="file"
+                    id="product-file-input"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    disabled={Boolean(uploadStep) || draftProduct.images.length >= 4}
+                    onChange={(event) => void handlePhotoUpload(event)}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="photo-upload-btn"
+                    disabled={Boolean(uploadStep) || draftProduct.images.length >= 4}
+                    onClick={() => document.getElementById("product-file-input")?.click()}
+                  >
+                    <Upload size={16} />{" "}
+                    {uploadStep || (draftProduct.images.length > 0 ? `Add photo (${draftProduct.images.length}/4)` : "Upload photos")}
+                  </Button>
+                  <span className="photo-upload-or">or paste an image link:</span>
+                </div>
+                <div className="photo-link-row">
+                  <Input
+                    id="product-image"
+                    type="url"
+                    placeholder="https://… (then tap Add link)"
+                    value={draftProduct.imageLinkInput}
+                    onChange={(event) => setDraftProduct({ ...draftProduct, imageLinkInput: event.target.value })}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!draftProduct.imageLinkInput.trim() || draftProduct.images.length >= 4}
+                    onClick={addImageLink}
+                  >
+                    <Plus /> Add link
+                  </Button>
+                </div>
+                {draftProduct.images.length > 0 && (
+                  <div className="product-preview-grid">
+                    {draftProduct.images.map((url, idx) => (
+                      <div className="product-preview-tile" key={`${url}-${idx}`}>
+                        <img className="product-image-preview" src={url} alt={`Product preview ${idx + 1}`} />
+                        {idx === 0 && <span className="product-cover-badge">Cover</span>}
+                        <button
+                          type="button"
+                          className="product-preview-remove"
+                          aria-label={`Remove photo ${idx + 1}`}
+                          onClick={() => removeProductImage(idx)}
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-                 <Input
-                   id="product-image"
-                   type="url"
-                   placeholder="https://… (or upload directly above)"
-                   value={draftProduct.image_url}
-                   onChange={(event) => setDraftProduct({ ...draftProduct, image_url: event.target.value })}
-                 />
-                 {draftProduct.image_url && (
-                   <div className="product-preview-wrap">
-                     <img className="product-image-preview" src={draftProduct.image_url} alt="Product preview" />
-                     <Button
-                       type="button"
-                       variant="ghost"
-                       size="sm"
-                       onClick={() => setDraftProduct({ ...draftProduct, image_url: "" })}
-                     >
-                       <X /> Remove photo
-                     </Button>
-                   </div>
-                 )}
-               </div>
               <div className="form-span-two">
                 <div className="variant-field-header">
-                  <label htmlFor="product-variants">
-                    Options or variants <span>· Separate with commas · Custom price requires ₦ e.g. 256GB: ₦490,000</span>
+                  <label>
+                    Options or variants <span>· Leave price blank to use the base price</span>
                   </label>
                   <div className="variant-quick-chips">
                     <span className="chips-label">Quick fill:</span>
                     <button
                       type="button"
                       className="quick-chip"
-                      title="Add fashion size options"
-                      onClick={() => setDraftProduct({ ...draftProduct, variants: "S, M, L, XL" })}
+                      onClick={() =>
+                        setDraftProduct((prev) => ({
+                          ...prev,
+                          variantRows: ["S", "M", "L", "XL"].map((name) => ({ name, price: "" })),
+                        }))
+                      }
                     >
                       + S, M, L, XL <span className="chip-category">(Fashion)</span>
                     </button>
                     <button
                       type="button"
                       className="quick-chip"
-                      title="Add storage options with custom prices"
-                      onClick={() => setDraftProduct({ ...draftProduct, variants: "128GB, 256GB: ₦490,000, 512GB: ₦550,000" })}
+                      onClick={() =>
+                        setDraftProduct((prev) => ({
+                          ...prev,
+                          variantRows: [
+                            { name: "128GB", price: "" },
+                            { name: "256GB", price: "490000" },
+                            { name: "512GB", price: "550000" },
+                          ],
+                        }))
+                      }
                     >
-                      + 128GB, 256GB: ₦490k, 512GB: ₦550k <span className="chip-category">(Gadgets)</span>
+                      + 128GB / 256GB / 512GB <span className="chip-category">(Gadgets)</span>
                     </button>
                     <button
                       type="button"
                       className="quick-chip"
-                      title="Add fragrance bottle sizes"
-                      onClick={() => setDraftProduct({ ...draftProduct, variants: "3ml, 6ml, 12ml" })}
+                      onClick={() =>
+                        setDraftProduct((prev) => ({
+                          ...prev,
+                          variantRows: ["3ml", "6ml", "12ml"].map((name) => ({ name, price: "" })),
+                        }))
+                      }
                     >
                       + 3ml, 6ml, 12ml <span className="chip-category">(Perfumes)</span>
                     </button>
                     <button
                       type="button"
                       className="quick-chip"
-                      title="Add condition options"
-                      onClick={() => setDraftProduct({ ...draftProduct, variants: "UK Used, Brand New" })}
+                      onClick={() =>
+                        setDraftProduct((prev) => ({
+                          ...prev,
+                          variantRows: ["UK Used", "Brand New"].map((name) => ({ name, price: "" })),
+                        }))
+                      }
                     >
                       + UK Used, Brand New <span className="chip-category">(Electronics)</span>
                     </button>
                   </div>
                 </div>
-                <Input
-                  id="product-variants"
-                  placeholder="e.g. S, M, L  ·  128GB, 256GB  ·  30ml, 50ml, 100ml  ·  UK Used, Brand New"
-                  value={draftProduct.variants}
-                  onChange={(event) => setDraftProduct({ ...draftProduct, variants: event.target.value })}
-                />
+
+                {draftProduct.variantRows.length > 0 && (
+                  <div className="variant-rows-list">
+                    {draftProduct.variantRows.map((row, idx) => (
+                      <div className="variant-row" key={idx}>
+                        <Input
+                          placeholder="Option name (e.g. 256GB or Size 42)"
+                          value={row.name}
+                          onChange={(e) => updateVariantRow(idx, "name", e.target.value)}
+                        />
+                        <Input
+                          type="number"
+                          min="0"
+                          inputMode="numeric"
+                          placeholder="Price ₦ (optional)"
+                          value={row.price}
+                          onChange={(e) => updateVariantRow(idx, "price", e.target.value)}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Remove option ${row.name || idx + 1}`}
+                          onClick={() => removeVariantRow(idx)}
+                        >
+                          <X />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <Button type="button" variant="outline" size="sm" onClick={() => addVariantRow()}>
+                  <Plus /> Add option
+                </Button>
               </div>
 
               {/* --- INSERTION 2: Visibility Checkbox --- */}
@@ -1581,13 +1832,19 @@ export function VendorDashboard() {
               </div>
               <div className="form-span-two"><label htmlFor="product-description">Product description</label><Textarea id="product-description" placeholder="Specifications, scent notes, condition, or size details" value={draftProduct.description} onChange={(event) => setDraftProduct({ ...draftProduct, description: event.target.value })} /></div>
             </div>
-                        <div className="product-form-actions">
-              <span><Upload /> Product photo uploads directly or via link.</span>
-              <Button disabled={busy} onClick={() => void saveProduct()}>
-                {busy ? "Saving…" : editingProductId ? "Save changes" : "Add this product"} <Check />
-              </Button>
+            <div className="product-form-actions">
+              <span><Upload /> Up to 4 photos · Saved items go live automatically.</span>
+              <div className="product-form-btns">
+                {!editingProductId && (
+                  <Button variant="outline" disabled={busy} onClick={() => void saveProduct(true)}>
+                    {busy ? "Saving…" : "Save & add another"} <Plus />
+                  </Button>
+                )}
+                <Button disabled={busy} onClick={() => void saveProduct(false)}>
+                  {busy ? "Saving…" : editingProductId ? "Save changes" : "Add this product"} <Check />
+                </Button>
+              </div>
             </div>
-          </div>
 
           {/* --- INSERTION 3: Filter Tabs --- */}
           <div className="product-filter-tabs">
@@ -1667,6 +1924,7 @@ export function VendorDashboard() {
                     </div>
                   </div>
                   <strong>{formatNaira(product.price)}</strong>
+                  <Button variant="ghost" size="icon" aria-label={`Duplicate ${product.name}`} title="Duplicate" onClick={() => duplicateProduct(product)}><Copy /></Button>
                   <Button variant="ghost" size="icon" aria-label={`Edit ${product.name}`} onClick={() => editProduct(product)}><Settings2 /></Button>
                   <Button variant="ghost" size="icon" aria-label={product.visible ? `Hide ${product.name}` : `Show ${product.name}`} onClick={() => void toggleProduct(product)}>{product.visible ? <EyeOff /> : <Eye />}</Button>
                   <Button variant="ghost" size="icon" aria-label={`Delete ${product.name}`} onClick={() => void deleteProduct(product)}><Trash2 /></Button>
