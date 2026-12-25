@@ -569,7 +569,7 @@ export function VendorDashboard() {
           bank_account: "",
           bank_account_name: "",
           delivery_zones: DEFAULT_DELIVERY_ZONES,
-          store_active: true,
+          store_active: false,
           plan: "free" as const,
           order_credits: 0,
           store_theme: "modern",
@@ -1012,6 +1012,10 @@ export function VendorDashboard() {
       return;
     }
 
+    const wasUnconfigured =
+      !profile?.whatsapp_phone?.trim() ||
+      !/^\d{10}$/.test((profile?.bank_account || "").replace(/\D/g, ""));
+
     const payload: Record<string, any> = {
       store_name: settings.store_name.trim(),
       store_slug: cleanSlug,
@@ -1025,6 +1029,7 @@ export function VendorDashboard() {
       bank_account_name: settings.bank_account_name.trim(),
       delivery_zones: settings.delivery_zones,
       store_theme: settings.store_theme || "modern",
+      ...(wasUnconfigured ? { store_active: true } : {}),
     };
 
     let { error } = await supabase
@@ -1059,7 +1064,11 @@ export function VendorDashboard() {
       return;
     }
 
-    const updatedProfile = { ...settings, store_slug: cleanSlug };
+    const updatedProfile = {
+      ...settings,
+      store_slug: cleanSlug,
+      ...(wasUnconfigured ? { store_active: true } : {}),
+    };
     setSettings(updatedProfile);
     setProfile(updatedProfile);
     toast.success("Your shop details and link are saved.");
@@ -1507,7 +1516,15 @@ export function VendorDashboard() {
         <a href="/" style={{ textDecoration: "none" }}>
     <SendCartLogo size="md" variant="light" />
         </a>
-        <span className="dashboard-store-label"><Store /> {profile.store_name}<span className="dashboard-status"><BadgeCheck /> Shop is open</span></span>
+        <span className="dashboard-store-label">
+          <Store /> {profile.store_name}
+          <span className="dashboard-status">
+            <BadgeCheck />{" "}
+            {profile.store_active !== false && profile.whatsapp_phone.trim()
+              ? "Shop is open"
+              : "Setup needed · closed"}
+          </span>
+        </span>
         <div className="dashboard-top-actions">
           <ThemeToggle />
           {isAdminUser && (
