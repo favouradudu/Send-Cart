@@ -56,7 +56,9 @@ import {
   DEFAULT_DELIVERY_ZONES,
   formatNaira,
   freeProductLimit,
+  getProductImages,
   monthlyOrderLimit,
+  parseVariant,
   powerMonthlyPrice,
   proMonthlyPrice,
   proProductLimit,
@@ -370,53 +372,6 @@ export function VendorDashboard() {
             : `${uploadedUrls.length} photos uploaded!`
         );
       }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Upload failed";
-      toast.error(`Could not upload photo: ${message}`);
-    } finally {
-      setUploadStep(null);
-      if (event.target) event.target.value = "";
-    }
-
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file (JPG, PNG, WebP).");
-      return;
-    }
-
-    // Allow up to 25MB raw camera photos
-    if (file.size > 25 * 1024 * 1024) {
-      toast.error("Photo is too large. Please select a photo under 25MB.");
-      return;
-    }
-
-    if (!userId) {
-      toast.error("Please sign in to upload photos.");
-      return;
-    }
-
-    setUploadStep("Shrinking photo on phone…");
-    try {
-      // Step 1: Client-side compression & WebP conversion (drops 5MB+ to ~120-180KB in ~300ms)
-      const { blob: compressedBlob, ext, mimeType } = await compressImage(file, 1400, 0.80);
-
-      // Step 2: Inform vendor that sending has started
-      setUploadStep("Saving to your shop (almost done)…");
-
-      const filePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("store-media")
-        .upload(filePath, compressedBlob, {
-          contentType: mimeType,
-          cacheControl: "31536000",
-          upsert: true,
-        });
-
-      if (uploadError) throw uploadError;
-
-      const { data: urlData } = supabase.storage.from("store-media").getPublicUrl(filePath);
-      setDraftProduct((prev) => ({ ...prev, image_url: urlData.publicUrl }));
-      toast.success("Photo uploaded successfully!");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Upload failed";
       toast.error(`Could not upload photo: ${message}`);
@@ -926,8 +881,8 @@ export function VendorDashboard() {
 
     setBusy(true);
     const result = editingProductId
-      ? await supabase.from("products").update(values).eq("id", editingProductId).eq("vendor_id", userId).select().single()
-      : await supabase.from("products").insert(values).select().single();
+      ? await supabase.from("products").update(values as never).eq("id", editingProductId).eq("vendor_id", userId).select().single()
+      : await supabase.from("products").insert(values as never).select().single();
     setBusy(false);
 
     if (result.error) {
