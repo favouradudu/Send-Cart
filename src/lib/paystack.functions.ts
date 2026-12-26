@@ -204,15 +204,27 @@ export const verifyPaystackUpgrade = createServerFn({ method: "POST" })
     } else {
       const newPlan = data.tier; // "pro" | "power"
 
+      const { data: currentProfile } = await supabaseAdmin
+        .from("profiles")
+        .select("plan_expires_at")
+        .eq("id", userId)
+        .single();
+
+      const currentExpiry = currentProfile?.plan_expires_at
+        ? new Date(currentProfile.plan_expires_at).getTime()
+        : 0;
+      const baseTime = Math.max(Date.now(), currentExpiry);
+      const newExpiry = new Date(baseTime + 30 * 24 * 60 * 60 * 1000).toISOString();
+
       const { error: updateErr } = await supabaseAdmin
         .from("profiles")
-        .update({ plan: newPlan })
+        .update({ plan: newPlan, plan_expires_at: newExpiry } as never)
         .eq("id", userId);
 
       if (updateErr) {
         throw new Error(`Failed to activate plan: ${updateErr.message}`);
       }
 
-      return { success: true, tier: data.tier, plan: newPlan };
+      return { success: true, tier: data.tier, plan: newPlan, plan_expires_at: newExpiry };
     }
   });
