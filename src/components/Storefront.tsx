@@ -338,11 +338,20 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     });
   };
   
-      if (!isDemo && !formatWhatsAppPhone(profile.whatsapp_phone || "")) {
+  const placeOrder = async () => {
+    if (submittingOrder) return;
+
+    if (cart.length === 0) {
+      toast.error("Your cart is empty. Please add an item first.");
+      setCheckoutStep("bag");
+      return;
+    }
+
+    if (!isDemo && !formatWhatsAppPhone(profile.whatsapp_phone || "")) {
       toast.error("This shop hasn't finished setting up its WhatsApp number yet.");
       return;
-      }
-
+    }
+          
     const cleanName = customerName.trim();
     if (cleanName.length < 2) {
       toast.error("Please enter your name (at least 2 letters).");
@@ -963,7 +972,12 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           {isDemo ? (
             <button
               type="button"
-             ) : formatWhatsAppPhone(profile.whatsapp_phone || "") ? (
+              className="text-arrow-link"
+              onClick={() => toast.info("This is a demo shop — real stores link straight to their seller’s WhatsApp.")}
+            >
+              Say hello <ArrowRight aria-hidden="true" />
+            </button>
+          ) : formatWhatsAppPhone(profile.whatsapp_phone || "") ? (
             <a
               className="text-arrow-link"
               href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || "")}`}
@@ -1211,6 +1225,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                         This seller has not added a WhatsApp number yet.
                       </p>
                     )}
+                  </div>
 
                   <SheetFooter className="cart-sheet-footer" style={{ marginTop: "8px" }}>
                     {!isDemo && (
