@@ -9,11 +9,55 @@ export interface VerifyUpgradePayload {
   tier: UpgradeTier;
 }
 
+export interface StartUpgradePayload {
+  tier: UpgradeTier;
+}
+
 const TIER_CONFIG: Record<UpgradeTier, { amountNaira: number; planType: string }> = {
   credits: { amountNaira: creditPackPrice, planType: "booster_50" },
   pro: { amountNaira: proMonthlyPrice, planType: "pro_monthly" },
   power: { amountNaira: powerMonthlyPrice, planType: "power_monthly" },
 };
+
+export const startPaystackUpgrade = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: StartUpgradePayload) => input)
+  .handler(async ({ data, context }) => {
+    const { userId } = context;
+    const tierConfig = data.tier ? TIER_CONFIG[data.tier] : undefined;
+
+    if (!tierConfig) {
+      throw new Error("Invalid upgrade tier.");
+    }
+
+    const now = new Date();
+    const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const randomPart = crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+    const reference = `SC-TXN-${yearMonth}-${randomPart}`;
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { error } = await supabaseAdmin.from("platform_transactions").insert({
+      vendor_id: userId,
+      reference,
+      amount: tierConfig.amountNaira,
+      currency: "NGN",
+      plan_type: tierConfig.planType,
+      payment_channel: "paystack_bank_transfer",
+      status: "pending",
+      notes: `Initiated server-side Paystack bank transfer for ${tierConfig.planType}`,
+    });
+
+    if (error) {
+      throw new Error(`Could not start payment record: ${error.message}`);
+    }
+
+    return {
+      reference,
+      amountNaira: tierConfig.amountNaira,
+      planType: tierConfig.planType,
+    };
+  });
 
 export const verifyPaystackUpgrade = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -99,6 +143,15 @@ export const verifyPaystackUpgrade = createServerFn({ method: "POST" })
       throw new Error(
         `Underpaid transaction: expected at least ${expectedAmountKobo} Kobo, received ${txData.amount} Kobo.`
       );
+    }
+
+    // Validate Paystack metadata belongs to this exact seller and plan
+    if (txData.metadata?.vendor_id !== userId) {
+      throw new Error("This payment does not belong to your account.");
+    }
+
+    if (txData.metadata?.plan_type !== tierConfig.planType) {
+      throw new Error("This payment was made for a different upgrade plan.");
     }
 
     // 3. Atomically claim the pending row (prevents replay and double-tap races)
