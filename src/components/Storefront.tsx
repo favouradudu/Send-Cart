@@ -987,10 +987,6 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
               Say hello <ArrowRight aria-hidden="true" />
             </a>
           ) : null}
-            </button>
-          ) : (
-            <a className="text-arrow-link" href={`https://wa.me/${formatWhatsAppPhone(profile.whatsapp_phone || DEMO_VENDOR_PHONE)}`} target="_blank" rel="noreferrer">Say hello <ArrowRight aria-hidden="true" /></a>
-          )}
         </section>
 
         <footer className="store-footer">
