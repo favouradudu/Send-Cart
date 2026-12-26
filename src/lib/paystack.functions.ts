@@ -9,6 +9,12 @@ export interface VerifyUpgradePayload {
   tier: UpgradeTier;
 }
 
+const TIER_CONFIG: Record<UpgradeTier, { amountNaira: number; planType: string }> = {
+  credits: { amountNaira: creditPackPrice, planType: "booster_50" },
+  pro: { amountNaira: proMonthlyPrice, planType: "pro_monthly" },
+  power: { amountNaira: powerMonthlyPrice, planType: "power_monthly" },
+};
+
 export const verifyPaystackUpgrade = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: VerifyUpgradePayload) => input)
@@ -21,22 +27,44 @@ export const verifyPaystackUpgrade = createServerFn({ method: "POST" })
       throw new Error("Payment gateway is currently not configured on the server.");
     }
 
-    if (!data.reference || !data.tier) {
+    const reference = data.reference?.trim();
+    const tierConfig = data.tier ? TIER_CONFIG[data.tier] : undefined;
+
+    if (!reference || !tierConfig) {
       throw new Error("Invalid payload: missing reference or upgrade tier.");
     }
 
-    // Determine expected amount in Kobo (1 Naira = 100 Kobo)
-    const expectedAmountNaira =
-      data.tier === "credits"
-        ? creditPackPrice
-        : data.tier === "pro"
-          ? proMonthlyPrice
-          : powerMonthlyPrice;
+    const expectedAmountKobo = tierConfig.amountNaira * 100;
 
-    const expectedAmountKobo = expectedAmountNaira * 100;
+    // Load supabaseAdmin dynamically inside the server handler (bypasses RLS for secure plan activation)
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Server-to-server verification with Paystack
-    const verifyUrl = `https://api.paystack.co/transaction/verify/${encodeURIComponent(data.reference)}`;
+    // 1. Pre-check that this reference belongs to this seller, matches the tier, and is still pending
+    const { data: pendingTx, error: lookupErr } = await supabaseAdmin
+      .from("platform_transactions")
+      .select("id, status, plan_type")
+      .eq("reference", reference)
+      .eq("vendor_id", userId)
+      .maybeSingle();
+
+    if (lookupErr) {
+      throw new Error(`Could not look up transaction: ${lookupErr.message}`);
+    }
+
+    if (!pendingTx) {
+      throw new Error("Payment reference not found for your account.");
+    }
+
+    if (pendingTx.plan_type !== tierConfig.planType) {
+      throw new Error("Payment reference does not match the selected upgrade plan.");
+    }
+
+    if (pendingTx.status !== "pending") {
+      throw new Error("This payment reference has already been used.");
+    }
+
+    // 2. Server-to-server verification with Paystack
+    const verifyUrl = `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`;
     const res = await fetch(verifyUrl, {
       method: "GET",
       headers: {
@@ -54,7 +82,8 @@ export const verifyPaystackUpgrade = createServerFn({ method: "POST" })
     const paystackResult = await res.json();
 
     if (!paystackResult.status || paystackResult.data?.status !== "success") {
-      const gatewayMsg = paystackResult.data?.gateway_response || paystackResult.message || "Payment not approved";
+      const gatewayMsg =
+        paystackResult.data?.gateway_response || paystackResult.message || "Payment not approved";
       throw new Error(`Transaction verification failed: ${gatewayMsg}`);
     }
 
@@ -72,26 +101,40 @@ export const verifyPaystackUpgrade = createServerFn({ method: "POST" })
       );
     }
 
-    // Load supabaseAdmin dynamically inside the server handler (bypasses RLS for secure plan activation)
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    // 1. Update platform_transactions status to success
-    await supabaseAdmin
+    // 3. Atomically claim the pending row (prevents replay and double-tap races)
+    const { data: claimedTx, error: claimErr } = await supabaseAdmin
       .from("platform_transactions")
       .update({
-        status: "success",
+        status: "completed",
         notes: `Server verified with Paystack. Channel: ${txData.channel || "bank_transfer"}. Paid at: ${txData.paid_at || new Date().toISOString()}`,
       })
-      .eq("reference", data.reference)
-      .eq("vendor_id", userId);
+      .eq("id", pendingTx.id)
+      .eq("reference", reference)
+      .eq("vendor_id", userId)
+      .eq("plan_type", tierConfig.planType)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
 
-    // 2. Activate vendor tier or add credits
+    if (claimErr) {
+      throw new Error(`Failed to record payment verification: ${claimErr.message}`);
+    }
+
+    if (!claimedTx) {
+      throw new Error("This payment reference has already been used.");
+    }
+
+    // 4. Activate vendor tier or add credits (only reached once per reference)
     if (data.tier === "credits") {
-      const { data: currentProfile } = await supabaseAdmin
+      const { data: currentProfile, error: profileErr } = await supabaseAdmin
         .from("profiles")
         .select("order_credits")
         .eq("id", userId)
         .single();
+
+      if (profileErr) {
+        throw new Error(`Failed to load account credits: ${profileErr.message}`);
+      }
 
       const updatedCredits = (currentProfile?.order_credits || 0) + 50;
 
