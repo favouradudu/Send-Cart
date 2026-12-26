@@ -962,8 +962,9 @@ export function VendorDashboard() {
 
   const saveSettings = async () => {
     if (!settings || !userId) return;
-    if (!settings.store_name.trim() || !settings.whatsapp_phone.trim() || !/^\d{10}$/.test(settings.bank_account.replace(/\D/g, ""))) {
-      toast.error("Add your shop name, WhatsApp number and a 10-digit account number.");
+  const whatsappDigits = settings.whatsapp_phone.replace(/\D/g, "");
+    if (!settings.store_name.trim() || !/^\d{10,15}$/.test(whatsappDigits) || !/^\d{10}$/.test(settings.bank_account.replace(/\D/g, ""))) {
+      toast.error("Add your shop name, a valid WhatsApp number (10–15 digits), and a 10-digit account number.");
       return;
     }
 
@@ -992,7 +993,7 @@ export function VendorDashboard() {
     }
 
     const wasUnconfigured =
-      !profile?.whatsapp_phone?.trim() ||
+      !/^\d{10,15}$/.test((profile?.whatsapp_phone || "").replace(/\D/g, "")) ||
       !/^\d{10}$/.test((profile?.bank_account || "").replace(/\D/g, ""));
 
     const payload: Record<string, any> = {
@@ -1499,7 +1500,7 @@ export function VendorDashboard() {
           <Store /> {profile.store_name}
           <span className="dashboard-status">
             <BadgeCheck />{" "}
-            {profile.store_active !== false && profile.whatsapp_phone.trim()
+            {profile.store_active !== false && /^\d{10,15}$/.test((profile.whatsapp_phone || "").replace(/\D/g, ""))
               ? "Shop is open"
               : "Setup needed · closed"}
           </span>
@@ -1784,7 +1785,12 @@ export function VendorDashboard() {
               <div className="form-span-two"><label htmlFor="product-description">Product description</label><Textarea id="product-description" placeholder="Specifications, scent notes, condition, or size details" value={draftProduct.description} onChange={(event) => setDraftProduct({ ...draftProduct, description: event.target.value })} /></div>
             </div>
             <div className="product-form-actions">
-              <span><Upload /> Up to 4 photos · Saved items go live automatically.</span>
+              <span>
+                <Upload /> Up to 4 photos ·{" "}
+                {draftProduct.visible
+                  ? "This item will go live immediately."
+                  : "This item will be saved as a hidden draft."}
+              </span>
               <div className="product-form-btns">
                 {!editingProductId && (
                   <Button variant="outline" disabled={busy} onClick={() => void saveProduct(true)}>
