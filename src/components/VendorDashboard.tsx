@@ -418,7 +418,7 @@ export function VendorDashboard() {
             : "Power Store (Unlimited Products · Custom Domain)";
 
       // 1. Log transaction in platform_transactions
-      await supabase.from("platform_transactions" as any).insert({
+      const { error: txInsertError } = await supabase.from("platform_transactions" as any).insert({
         vendor_id: userId,
         reference: txnReference,
         amount,
@@ -428,6 +428,10 @@ export function VendorDashboard() {
         status: "pending",
         notes: `Initiated Paystack bank transfer for ${planName}`,
       });
+
+      if (txInsertError) {
+        throw new Error(`Could not start payment record: ${txInsertError.message}`);
+      }
 
       // 2. Resolve vendor email for the Paystack receipt
       const userEmail =
