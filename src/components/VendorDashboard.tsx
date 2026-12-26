@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SendCartLogo } from "@/components/SendCartLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FeedbackModal } from "@/components/FeedbackModal";
-import { verifyPaystackUpgrade } from "@/lib/paystack.functions";
+import { startPaystackUpgrade, verifyPaystackUpgrade } from "@/lib/paystack.functions";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
@@ -392,24 +392,6 @@ export function VendorDashboard() {
         return;
       }
 
-      const now = new Date();
-      const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
-      const randomSuffix = Math.floor(1000 + Math.random() * 9000);
-      const txnReference = `SC-TXN-${yearMonth}-${randomSuffix}`;
-      const amount =
-        upgradeTier === "credits"
-          ? creditPackPrice
-          : upgradeTier === "pro"
-            ? proMonthlyPrice
-            : powerMonthlyPrice;
-
-      const planType =
-        upgradeTier === "credits"
-          ? "booster_50"
-          : upgradeTier === "pro"
-            ? "pro_monthly"
-            : "power_monthly";
-
       const planName =
         upgradeTier === "credits"
           ? "Booster Pack (+50 Order Credits)"
@@ -417,21 +399,14 @@ export function VendorDashboard() {
             ? "Pro Merchant (Up to 50 Products · Unlimited Orders)"
             : "Power Store (Unlimited Products · Custom Domain)";
 
-      // 1. Log transaction in platform_transactions
-      const { error: txInsertError } = await supabase.from("platform_transactions" as any).insert({
-        vendor_id: userId,
+      // 1. Create the pending transaction and unguessable reference on the server
+      const {
         reference: txnReference,
-        amount,
-        currency: "NGN",
-        plan_type: planType,
-        payment_channel: "paystack_bank_transfer",
-        status: "pending",
-        notes: `Initiated Paystack bank transfer for ${planName}`,
+        amountNaira: amount,
+        planType,
+      } = await startPaystackUpgrade({
+        data: { tier: upgradeTier },
       });
-
-      if (txInsertError) {
-        throw new Error(`Could not start payment record: ${txInsertError.message}`);
-      }
 
       // 2. Resolve vendor email for the Paystack receipt
       const userEmail =
