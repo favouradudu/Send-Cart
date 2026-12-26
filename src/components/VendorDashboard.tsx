@@ -846,10 +846,10 @@ export function VendorDashboard() {
     const price = Number(draftProduct.price);
     const stock = Number(draftProduct.stock);
     const compareAt = Number(draftProduct.compare_at_price);
-    if (!Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(stock) || stock < 0 || (draftProduct.compare_at_price && (!Number.isSafeInteger(compareAt) || compareAt < price))) {
-      toast.error("Check the price and stock values. Sale price must be lower than the original.");
+    if (!Number.isSafeInteger(price) || price <= 0 || !Number.isSafeInteger(stock) || stock < 0 || (draftProduct.compare_at_price && (!Number.isSafeInteger(compareAt) || compareAt < price))) {
+      toast.error("Price must be at least ₦1, and check your stock and sale price values.");
       return;
-    }
+        }
 
     // Serialize Option name + optional Price rows so the live RPC parses them accurately
     const variants: string[] = [];
@@ -890,7 +890,7 @@ export function VendorDashboard() {
     setBusy(false);
 
     if (result.error) {
-      toast.error("We couldn’t save this product. Please check the details and try again.");
+      toast.error(result.error.message || "We couldn’t save this product. Please check the details and try again.");
       return;
     }
 
@@ -929,7 +929,7 @@ export function VendorDashboard() {
 
     const { error } = await supabase.from("products").update({ visible: !product.visible }).eq("id", product.id).eq("vendor_id", userId);
     if (error) {
-      toast.error("We couldn’t update this product.");
+      toast.error(error.message || "We couldn’t update this product.");
       return;
     }
     setProducts((current) => current.map((item) => item.id === product.id ? { ...item, visible: !item.visible } : item));
