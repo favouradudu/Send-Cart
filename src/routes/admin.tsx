@@ -674,7 +674,8 @@ function AdminOfficeRoute() {
               </div>
             )}
           </div>
-         )}
+         );
+        })()}
 
         {/* TAB 2: VENDORS INSPECTOR */}
         {activeTab === "vendors" && (
