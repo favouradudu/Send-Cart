@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { formatNaira } from "@/lib/shop";
+import { adminVerifyPaystackUpgrade } from "@/lib/paystack.functions";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -119,7 +120,8 @@ function AdminOfficeRoute() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [logs, setLogs] = useState<ActionLogRow[]>([]);
   const [vendorSearch, setVendorSearch] = useState("");
-
+  const [showStaleUpgrades, setShowStaleUpgrades] = useState(false);
+  
   // Action Dialogs
   const [reviewDialog, setReviewDialog] = useState<{ open: boolean; tx: UpgradeTransaction | null; approve: boolean }>({
     open: false,
@@ -266,13 +268,20 @@ function AdminOfficeRoute() {
     }
     setSubmittingAction(true);
     try {
+      let reason = actionReason.trim();
+      if (reviewDialog.approve) {
+        const verified = await adminVerifyPaystackUpgrade({
+          data: { transactionId: reviewDialog.tx.id },
+        });
+        reason = `${reason} (Paystack verified: ${verified.reference}, ${verified.channel})`;
+      }
       const { error } = await (supabase.rpc as any)("admin_review_upgrade", {
         p_transaction_id: reviewDialog.tx.id,
         p_approve: reviewDialog.approve,
-        p_reason: actionReason.trim(),
+        p_reason: reason,
       });
       if (error) throw error;
-      toast.success(reviewDialog.approve ? "Upgrade approved and plan/credits activated!" : "Upgrade rejected.");
+      toast.success(reviewDialog.approve ? "Payment verified & upgrade approved!" : "Upgrade rejected.");
       setReviewDialog({ open: false, tx: null, approve: true });
       setActionReason("");
       await loadDashboardData();
@@ -538,7 +547,7 @@ function AdminOfficeRoute() {
               activeTab === "upgrades" ? "bg-amber-500 text-stone-950" : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
             }`}
           >
-            Pending Upgrades ({upgrades.filter((u) => u.status === "pending").length})
+            Pending Upgrades ({upgrades.filter((u) => u.status === "pending" && Date.now() - new Date(u.created_at).getTime() <= 24 * 60 * 60 * 1000).length})
           </button>
           <button
             onClick={() => setActiveTab("vendors")}
@@ -580,22 +589,40 @@ function AdminOfficeRoute() {
         </div>
 
         {/* TAB 1: PENDING UPGRADES */}
-        {activeTab === "upgrades" && (
+        {activeTab === "upgrades" && (() => {
+          const allPending = upgrades.filter((u) => u.status === "pending");
+          const cutoffMs = 24 * 60 * 60 * 1000;
+          const recentPending = allPending.filter((u) => Date.now() - new Date(u.created_at).getTime() <= cutoffMs);
+          const staleCount = allPending.length - recentPending.length;
+          const displayedPending = showStaleUpgrades ? allPending : recentPending;
+
+          return (
           <div className="rounded-xl border border-stone-800 bg-stone-900/30 overflow-hidden">
-            <div className="px-5 py-4 border-b border-stone-800 flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-stone-800 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-stone-100">Bank Transfer Upgrades & Credit Requests</h3>
-                <p className="text-xs text-stone-400">Verify vendor bank payments before unlocking entitlements</p>
+                <p className="text-xs text-stone-400">Approving verifies payment with Paystack first. Attempts older than 24 hours are hidden.</p>
               </div>
+              {staleCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowStaleUpgrades((prev) => !prev)}
+                  className="text-xs text-stone-400 hover:text-stone-200 underline whitespace-nowrap"
+                >
+                  {showStaleUpgrades ? "Hide older than 24h" : `Show ${staleCount} older`}
+                </button>
+              )}
             </div>
 
-            {upgrades.filter((u) => u.status === "pending").length === 0 ? (
-              <div className="p-8 text-center text-sm text-stone-500">No pending upgrade requests right now.</div>
+            {displayedPending.length === 0 ? (
+              <div className="p-8 text-center text-sm text-stone-500">
+                {staleCount > 0
+                  ? `No pending attempts from the last 24 hours (${staleCount} older hidden).`
+                  : "No pending upgrade requests right now."}
+              </div>
             ) : (
               <div className="divide-y divide-stone-800">
-                {upgrades
-                  .filter((u) => u.status === "pending")
-                  .map((tx) => {
+                {displayedPending.map((tx) => {
                     const vendor = vendors.find((v) => v.id === tx.vendor_id);
                     return (
                       <div key={tx.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -647,7 +674,7 @@ function AdminOfficeRoute() {
               </div>
             )}
           </div>
-        )}
+         )}
 
         {/* TAB 2: VENDORS INSPECTOR */}
         {activeTab === "vendors" && (
