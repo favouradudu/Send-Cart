@@ -295,12 +295,14 @@ export function VendorDashboard() {
   const [uploadStep, setUploadStep] = useState<string | null>(null);
   const [upgradeTier, setUpgradeTier] = useState<"credits" | "pro" | "power" | null>(null);
   const [upgradeBusy, setUpgradeBusy] = useState(false);
-  const [pendingUpgrade, setPendingUpgrade] = useState<{
-    reference: string;
-    plan_type: string;
-    amount: number;
-    created_at: string;
-  } | null>(null);
+  const [pendingUpgrades, setPendingUpgrades] = useState<
+    Array<{
+      reference: string;
+      plan_type: string;
+      amount: number;
+      created_at: string;
+    }>
+  >([]);
   const [recheckingUpgrade, setRecheckingUpgrade] = useState(false);
 
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
@@ -415,11 +417,14 @@ export function VendorDashboard() {
       } = await startPaystackUpgrade({
         data: { tier: upgradeTier },
       });
-      setPendingUpgrade({
-        reference: txnReference,
-        plan_type: planType,
-        amount,
-        created_at: new Date().toISOString(),
+      setPendingUpgrades((prev) => {
+        const nextItem = {
+          reference: txnReference,
+          plan_type: planType,
+          amount,
+          created_at: new Date().toISOString(),
+        };
+        return [nextItem, ...prev.filter((tx) => tx.reference !== txnReference)];
       });
       
 
@@ -473,7 +478,7 @@ export function VendorDashboard() {
                 toast.success("Your store is upgraded to Power Store!");
               }
               
-              setPendingUpgrade(null);
+              setPendingUpgrades((prev) => prev.filter((tx) => tx.reference !== response.reference));
               setUpgradeTier(null);
             } catch (verifyErr: unknown) {
               toast.dismiss("paystack-verify");
@@ -505,41 +510,62 @@ export function VendorDashboard() {
   };
 
   const handleRecheckPendingUpgrade = async () => {
-    if (!pendingUpgrade) return;
-    const tier = PLAN_TYPE_TO_TIER[pendingUpgrade.plan_type];
-    if (!tier) return;
+    if (pendingUpgrades.length === 0) return;
     setRecheckingUpgrade(true);
-    try {
-      toast.loading("Checking your bank transfer with Paystack...", { id: "paystack-recheck" });
-      const result = await verifyPaystackUpgrade({
-        data: { reference: pendingUpgrade.reference, tier },
-      });
-      toast.dismiss("paystack-recheck");
+    toast.loading("Checking your bank transfer with Paystack...", { id: "paystack-recheck" });
 
-      if (result.tier === "credits" && "order_credits" in result) {
-        setProfile((prev) => (prev ? { ...prev, order_credits: result.order_credits } : prev));
-        toast.success("50 order credits added to your store! Thank you.");
-      } else if ("plan" in result) {
-        setProfile((prev) =>
-          prev
-            ? {
-                ...prev,
-                plan: result.plan,
-                plan_expires_at: result.plan_expires_at,
-              }
-            : prev,
-        );
-        toast.success(
-          result.plan === "power"
-            ? "Your store is upgraded to Power Store!"
-            : "Your store is upgraded to Pro Merchant! Enjoy unlimited orders.",
-        );
+    let confirmedAny = false;
+    let lastError = "Payment not confirmed yet";
+    const confirmedRefs: string[] = [];
+
+    try {
+      for (const tx of pendingUpgrades) {
+        const tier = PLAN_TYPE_TO_TIER[tx.plan_type];
+        if (!tier) continue;
+        try {
+          const result = await verifyPaystackUpgrade({
+            data: { reference: tx.reference, tier },
+          });
+          confirmedAny = true;
+          confirmedRefs.push(tx.reference);
+
+          if (result.tier === "credits" && "order_credits" in result) {
+            setProfile((prev) => (prev ? { ...prev, order_credits: result.order_credits } : prev));
+            toast.success("50 order credits added to your store! Thank you.");
+          } else if ("plan" in result) {
+            setProfile((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    plan: result.plan,
+                    plan_expires_at: result.plan_expires_at,
+                  }
+                : prev,
+            );
+            toast.success(
+              result.plan === "power"
+                ? "Your store is upgraded to Power Store!"
+                : "Your store is upgraded to Pro Merchant! Enjoy unlimited orders.",
+            );
+          }
+          break;
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : "Payment not confirmed yet";
+          lastError = msg;
+          if (msg.toLowerCase().includes("already been used")) {
+            confirmedRefs.push(tx.reference);
+          }
+        }
       }
-      setPendingUpgrade(null);
-    } catch (err: unknown) {
+
+      if (confirmedRefs.length > 0) {
+        setPendingUpgrades((prev) => prev.filter((tx) => !confirmedRefs.includes(tx.reference)));
+      }
+
       toast.dismiss("paystack-recheck");
-      const msg = err instanceof Error ? err.message : "Payment not confirmed yet";
-      toast.error(`${msg}. If your bank just debited you, wait a moment and try again.`);
+      if (!confirmedAny) {
+        toast.error(`${lastError}. If your bank just debited you, wait a moment and try again.`);
+      }
     } finally {
       setRecheckingUpgrade(false);
     }
@@ -573,7 +599,7 @@ export function VendorDashboard() {
         setProfile(null);
         setProducts([]);
         setOrders([]);
-        setPendingUpgrade(null);
+        setPendingUpgrades([]);
         setLoading(false);
         setIsAdminUser(false);
         return;
@@ -591,11 +617,9 @@ export function VendorDashboard() {
           .eq("status", "pending")
           .gte("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
           .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
       ]);
       if (!active) return;
-      setPendingUpgrade(pendingTxResult.data ?? null);
+      setPendingUpgrades(pendingTxResult.data ?? []);
       setIsAdminUser(Boolean(roleResult?.data));
       if (catalogResult.error) toast.error("We couldn’t load your products.");
       if (orderResult.error) toast.error("We couldn’t load your orders.");
@@ -1654,14 +1678,16 @@ export function VendorDashboard() {
                   <strong>₦10,000</strong> · Power Store (Custom Domain + Priority)
                 </Button>
               </div>
-              {pendingUpgrade && (
+              {pendingUpgrades.length > 0 && (
                 <div className="mt-4 flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="text-xs">
                     <p className="font-medium text-foreground">
-                      Unconfirmed payment: {pendingUpgrade.reference} ({formatNaira(pendingUpgrade.amount)})
+                      {pendingUpgrades.length === 1
+                        ? `Unconfirmed payment: ${pendingUpgrades[0]?.reference} (${formatNaira(pendingUpgrades[0]?.amount ?? 0)})`
+                        : `${pendingUpgrades.length} unconfirmed payments (latest: ${pendingUpgrades[0]?.reference})`}
                     </p>
                     <p className="text-muted-foreground">
-                      Already transferred? Tap to re-check with Paystack.
+                      Already transferred? Tap to re-check {pendingUpgrades.length > 1 ? "all attempts" : ""} with Paystack.
                     </p>
                   </div>
                   <Button
