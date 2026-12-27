@@ -30,11 +30,6 @@ export const startPaystackUpgrade = createServerFn({ method: "POST" })
       throw new Error("Invalid upgrade tier.");
     }
 
-    const now = new Date();
-    const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
-    const randomPart = crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
-    const reference = `SC-TXN-${yearMonth}-${randomPart}`;
-
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Reuse an unconfirmed attempt for the same plan from the last 24 hours
