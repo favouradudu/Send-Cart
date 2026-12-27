@@ -37,6 +37,34 @@ export const startPaystackUpgrade = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    // Reuse an unconfirmed attempt for the same plan from the last 24 hours
+    // so a second tap never hides an earlier transfer.
+    const cutoffIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data: existingPending } = await supabaseAdmin
+      .from("platform_transactions")
+      .select("reference, amount, plan_type")
+      .eq("vendor_id", userId)
+      .eq("plan_type", tierConfig.planType)
+      .eq("amount", tierConfig.amountNaira)
+      .eq("status", "pending")
+      .gte("created_at", cutoffIso)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (existingPending) {
+      return {
+        reference: existingPending.reference,
+        amountNaira: existingPending.amount,
+        planType: existingPending.plan_type,
+      };
+    }
+
+    const now = new Date();
+    const yearMonth = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const randomPart = crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+    const reference = `SC-TXN-${yearMonth}-${randomPart}`;
+
     const { error } = await supabaseAdmin.from("platform_transactions").insert({
       vendor_id: userId,
       reference,
