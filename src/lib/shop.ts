@@ -272,6 +272,9 @@ export const powerMonthlyPrice = 10000;    // ₦10,000/month for unlimited prod
 export const unlimitedMonthlyPrice = 4500; // alias for backwards compatibility
 
 export function isFreeOrderBlocked(monthOrderCount: number, credits: number): boolean {
+  return monthOrderCount >= monthlyOrderLimit && credits <= 0;
+}
+
 export function getEffectivePlan(
   profile: { plan?: ShopPlan | null; plan_expires_at?: string | null } | null | undefined,
 ): ShopPlan {
@@ -280,8 +283,6 @@ export function getEffectivePlan(
   const expiresAt = new Date(profile.plan_expires_at).getTime();
   if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return "free";
   return profile.plan;
-  }
-  return monthOrderCount >= monthlyOrderLimit && credits <= 0;
 }
 
 export function buildWhatsAppOrderMessage(input: {
