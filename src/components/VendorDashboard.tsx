@@ -295,7 +295,6 @@ export function VendorDashboard() {
   const [uploadStep, setUploadStep] = useState<string | null>(null);
   const [upgradeTier, setUpgradeTier] = useState<"credits" | "pro" | "power" | null>(null);
   const [upgradeBusy, setUpgradeBusy] = useState(false);
-  const [upgradeBusy, setUpgradeBusy] = useState(false);
   const [pendingUpgrade, setPendingUpgrade] = useState<{
     reference: string;
     plan_type: string;
