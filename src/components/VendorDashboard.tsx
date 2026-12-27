@@ -295,6 +295,14 @@ export function VendorDashboard() {
   const [uploadStep, setUploadStep] = useState<string | null>(null);
   const [upgradeTier, setUpgradeTier] = useState<"credits" | "pro" | "power" | null>(null);
   const [upgradeBusy, setUpgradeBusy] = useState(false);
+  const [upgradeBusy, setUpgradeBusy] = useState(false);
+  const [pendingUpgrade, setPendingUpgrade] = useState<{
+    reference: string;
+    plan_type: string;
+    amount: number;
+    created_at: string;
+  } | null>(null);
+  const [recheckingUpgrade, setRecheckingUpgrade] = useState(false);
 
   const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
   const [orderItems, setOrderItems] = useState<
@@ -393,6 +401,53 @@ export function VendorDashboard() {
         return;
       }
 
+   const PLAN_TYPE_TO_TIER: Record<string, "credits" | "pro" | "power"> = {
+    booster_50: "credits",
+    pro_monthly: "pro",
+    power_monthly: "power",
+  };
+
+  const handleRecheckPendingUpgrade = async () => {
+    if (!pendingUpgrade) return;
+    const tier = PLAN_TYPE_TO_TIER[pendingUpgrade.plan_type];
+    if (!tier) return;
+    setRecheckingUpgrade(true);
+    try {
+      toast.loading("Checking your bank transfer with Paystack...", { id: "paystack-recheck" });
+      const result = await verifyPaystackUpgrade({
+        data: { reference: pendingUpgrade.reference, tier },
+      });
+      toast.dismiss("paystack-recheck");
+
+      if (result.tier === "credits" && "order_credits" in result) {
+        setProfile((prev) => (prev ? { ...prev, order_credits: result.order_credits } : prev));
+        toast.success("50 order credits added to your store! Thank you.");
+      } else if ("plan" in result) {
+        setProfile((prev) =>
+          prev
+            ? {
+                ...prev,
+                plan: result.plan,
+                plan_expires_at: result.plan_expires_at,
+              }
+            : prev,
+        );
+        toast.success(
+          result.plan === "power"
+            ? "Your store is upgraded to Power Store!"
+            : "Your store is upgraded to Pro Merchant! Enjoy unlimited orders.",
+        );
+      }
+      setPendingUpgrade(null);
+    } catch (err: unknown) {
+      toast.dismiss("paystack-recheck");
+      const msg = err instanceof Error ? err.message : "Payment not confirmed yet";
+      toast.error(`${msg}. If your bank just debited you, wait a moment and try again.`);
+    } finally {
+      setRecheckingUpgrade(false);
+    }
+  };
+
       const planName =
         upgradeTier === "credits"
           ? "Booster Pack (+50 Order Credits)"
@@ -408,6 +463,13 @@ export function VendorDashboard() {
       } = await startPaystackUpgrade({
         data: { tier: upgradeTier },
       });
+      setPendingUpgrade({
+        reference: txnReference,
+        plan_type: planType,
+        amount,
+        created_at: new Date().toISOString(),
+      });
+      
 
       // 2. Resolve vendor email for the Paystack receipt
       const userEmail =
@@ -458,7 +520,8 @@ export function VendorDashboard() {
                 setProfile((prev) => (prev ? { ...prev, plan: "power" } : prev));
                 toast.success("Your store is upgraded to Power Store!");
               }
-
+              
+              setPendingUpgrade(null);
               setUpgradeTier(null);
             } catch (verifyErr: unknown) {
               toast.dismiss("paystack-verify");
@@ -558,7 +621,7 @@ export function VendorDashboard() {
         const { data: created, error: createError } = await supabase
           .from("profiles")
           .insert(newProfile as any)
-          .select()
+          .select() by
           .maybeSingle();
         
         if (!createError && created) {
