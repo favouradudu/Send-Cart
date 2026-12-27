@@ -228,3 +228,100 @@ export const verifyPaystackUpgrade = createServerFn({ method: "POST" })
       return { success: true, tier: data.tier, plan: newPlan, plan_expires_at: newExpiry };
     }
   });
+
+export interface AdminVerifyUpgradePayload {
+  transactionId: string;
+}
+
+const PLAN_TYPE_AMOUNT_NAIRA: Record<string, number> = {
+  booster_50: creditPackPrice,
+  pro_monthly: proMonthlyPrice,
+  power_monthly: powerMonthlyPrice,
+};
+
+export const adminVerifyPaystackUpgrade = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: AdminVerifyUpgradePayload) => input)
+  .handler(async ({ data, context }) => {
+    const { userId, supabase } = context;
+
+    const { data: isAdmin, error: roleErr } = await supabase.rpc("has_role", {
+      _user_id: userId,
+      _role: "admin",
+    });
+    if (roleErr || !isAdmin) {
+      throw new Error("Forbidden: admin access required.");
+    }
+
+    const secretKey = process.env["PAYSTACK_SECRET_KEY"];
+    if (!secretKey) {
+      throw new Error("Payment gateway is currently not configured on the server.");
+    }
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: tx, error: txErr } = await supabaseAdmin
+      .from("platform_transactions")
+      .select("id, vendor_id, reference, plan_type, status")
+      .eq("id", data.transactionId)
+      .maybeSingle();
+
+    if (txErr || !tx) {
+      throw new Error("Upgrade request not found.");
+    }
+    if (tx.status !== "pending") {
+      throw new Error("This request has already been reviewed.");
+    }
+
+    const expectedAmountNaira = PLAN_TYPE_AMOUNT_NAIRA[tx.plan_type];
+    if (!expectedAmountNaira) {
+      throw new Error("Unsupported plan type on this transaction.");
+    }
+    const expectedAmountKobo = expectedAmountNaira * 100;
+
+    const verifyUrl = `https://api.paystack.co/transaction/verify/${encodeURIComponent(tx.reference)}`;
+    const res = await fetch(verifyUrl, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${secretKey}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!res.ok) {
+      throw new Error(`Paystack did not confirm this payment (HTTP ${res.status}).`);
+    }
+
+    const paystackResult = await res.json();
+    if (!paystackResult.status || paystackResult.data?.status !== "success") {
+      const msg =
+        paystackResult.data?.gateway_response ||
+        paystackResult.message ||
+        "Payment not completed on Paystack";
+      throw new Error(`Cannot approve: ${msg}`);
+    }
+
+    const txData = paystackResult.data;
+    if (txData.currency !== "NGN") {
+      throw new Error(`Cannot approve: expected NGN, got ${txData.currency}.`);
+    }
+    if (typeof txData.amount !== "number" || txData.amount < expectedAmountKobo) {
+      throw new Error(
+        `Cannot approve: expected at least ${expectedAmountKobo} Kobo, got ${txData.amount} Kobo.`,
+      );
+    }
+    if (txData.metadata?.vendor_id !== tx.vendor_id) {
+      throw new Error("Cannot approve: Paystack payment belongs to a different account.");
+    }
+    if (txData.metadata?.plan_type !== tx.plan_type) {
+      throw new Error("Cannot approve: Paystack payment was for a different plan.");
+    }
+
+    return {
+      verified: true,
+      reference: tx.reference,
+      channel: txData.channel || "bank_transfer",
+      paidAt: txData.paid_at || null,
+    };
+  });
+
