@@ -154,79 +154,37 @@ export const verifyPaystackUpgrade = createServerFn({ method: "POST" })
       throw new Error("This payment was made for a different upgrade plan.");
     }
 
-    // 3. Atomically claim the pending row (prevents replay and double-tap races)
-    const { data: claimedTx, error: claimErr } = await supabaseAdmin
-      .from("platform_transactions")
-      .update({
-        status: "completed",
-        notes: `Server verified with Paystack. Channel: ${txData.channel || "bank_transfer"}. Paid at: ${txData.paid_at || new Date().toISOString()}`,
-      })
-      .eq("id", pendingTx.id)
-      .eq("reference", reference)
-      .eq("vendor_id", userId)
-      .eq("plan_type", tierConfig.planType)
-      .eq("status", "pending")
-      .select("id")
-      .maybeSingle();
+    // 3. Atomically mark payment completed and upgrade plan/credits in one DB transaction
+    const notes = `Server verified with Paystack. Channel: ${txData.channel || "bank_transfer"}. Paid at: ${txData.paid_at || new Date().toISOString()}`;
 
-    if (claimErr) {
-      throw new Error(`Failed to record payment verification: ${claimErr.message}`);
+    const { data: rpcResult, error: rpcErr } = await supabaseAdmin.rpc(
+      "complete_paystack_upgrade" as never,
+      {
+        p_reference: reference,
+        p_vendor_id: userId,
+        p_plan_type: tierConfig.planType,
+        p_notes: notes,
+      } as never,
+    );
+
+    if (rpcErr) {
+      throw new Error(rpcErr.message);
     }
 
-    if (!claimedTx) {
-      throw new Error("This payment reference has already been used.");
+    const result = rpcResult as
+      | { success: true; tier: "credits"; order_credits: number }
+      | { success: true; tier: "pro" | "power"; plan: "pro" | "power"; plan_expires_at: string };
+
+    if (result.tier === "credits") {
+      return { success: true, tier: data.tier, order_credits: result.order_credits };
     }
 
-    // 4. Activate vendor tier or add credits (only reached once per reference)
-    if (data.tier === "credits") {
-      const { data: currentProfile, error: profileErr } = await supabaseAdmin
-        .from("profiles")
-        .select("order_credits")
-        .eq("id", userId)
-        .single();
-
-      if (profileErr) {
-        throw new Error(`Failed to load account credits: ${profileErr.message}`);
-      }
-
-      const updatedCredits = (currentProfile?.order_credits || 0) + 50;
-
-      const { error: updateErr } = await supabaseAdmin
-        .from("profiles")
-        .update({ order_credits: updatedCredits })
-        .eq("id", userId);
-
-      if (updateErr) {
-        throw new Error(`Failed to credit account: ${updateErr.message}`);
-      }
-
-      return { success: true, tier: data.tier, order_credits: updatedCredits };
-    } else {
-      const newPlan = data.tier; // "pro" | "power"
-
-      const { data: currentProfile } = await supabaseAdmin
-        .from("profiles")
-        .select("plan_expires_at")
-        .eq("id", userId)
-        .single();
-
-      const currentExpiry = currentProfile?.plan_expires_at
-        ? new Date(currentProfile.plan_expires_at).getTime()
-        : 0;
-      const baseTime = Math.max(Date.now(), currentExpiry);
-      const newExpiry = new Date(baseTime + 30 * 24 * 60 * 60 * 1000).toISOString();
-
-      const { error: updateErr } = await supabaseAdmin
-        .from("profiles")
-        .update({ plan: newPlan, plan_expires_at: newExpiry } as never)
-        .eq("id", userId);
-
-      if (updateErr) {
-        throw new Error(`Failed to activate plan: ${updateErr.message}`);
-      }
-
-      return { success: true, tier: data.tier, plan: newPlan, plan_expires_at: newExpiry };
-    }
+    return {
+      success: true,
+      tier: data.tier,
+      plan: result.plan,
+      plan_expires_at: result.plan_expires_at,
+    };
   });
 
 export interface AdminVerifyUpgradePayload {
