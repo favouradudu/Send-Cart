@@ -29,6 +29,7 @@ SET search_path = public
 AS $function$
 DECLARE
   v_plan text;
+  v_plan_expires_at timestamptz;
   v_month_count integer;
   v_credits integer;
   v_zones jsonb;
@@ -67,11 +68,16 @@ BEGIN
   END IF;
 
   -- B. Vendor Profile, Store Status & Monthly Quota
-  SELECT plan, coalesce(order_credits, 0), coalesce(delivery_zones, '{}'::jsonb), coalesce(store_active, false), coalesce(whatsapp_phone, '')
-    INTO v_plan, v_credits, v_zones, v_store_active, v_whatsapp_phone
+  SELECT plan, plan_expires_at, coalesce(order_credits, 0), coalesce(delivery_zones, '{}'::jsonb), coalesce(store_active, false), coalesce(whatsapp_phone, '')
+    INTO v_plan, v_plan_expires_at, v_credits, v_zones, v_store_active, v_whatsapp_phone
     FROM public.profiles
     WHERE id = p_vendor_id
     FOR UPDATE;
+
+  -- Treat expired (or undated) paid plans as free
+  IF v_plan <> 'free' AND (v_plan_expires_at IS NULL OR v_plan_expires_at <= now()) THEN
+    v_plan := 'free';
+  END IF;
 
   IF NOT FOUND OR NOT v_store_active THEN
     RAISE EXCEPTION 'This store is currently unavailable';
