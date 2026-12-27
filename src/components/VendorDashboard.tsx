@@ -632,7 +632,7 @@ export function VendorDashboard() {
         const { data: created, error: createError } = await supabase
           .from("profiles")
           .insert(newProfile as any)
-          .select() by
+          .select()
           .maybeSingle();
         
         if (!createError && created) {
