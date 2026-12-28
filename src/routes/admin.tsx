@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { formatNaira } from "@/lib/shop";
-import { adminVerifyPaystackUpgrade } from "@/lib/paystack.functions";
+import { adminVerifyPaystackUpgrade } from "@/lib/paystack-client";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
