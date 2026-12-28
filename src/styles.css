@@ -1031,18 +1031,21 @@
   gap: 8px;
 }
 .variant-option-btn {
-  min-width: 44px;
-  height: 38px;
-  padding: 0 14px;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 6px 14px;
   border: 1px solid var(--border);
   background: var(--background);
   font-size: 12px;
+  line-height: 1.2;
   cursor: pointer;
   border-radius: 2px;
   transition: all 0.15s ease;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
 }
 .variant-option-btn:hover {
   border-color: var(--foreground);
