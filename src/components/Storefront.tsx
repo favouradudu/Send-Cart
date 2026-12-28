@@ -914,13 +914,17 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                     ? getProductPriceRange(product).min
                     : product.price;
                 const hasDiscount = Boolean(product.compare_at_price && product.compare_at_price > currentPrice);
+                const inCartQty = cart
+                  .filter((line) => line.product.id === product.id)
+                  .reduce((sum, line) => sum + line.quantity, 0);
+                const remainingStock = Math.max(0, product.stock - inCartQty);
 
                 return (
                   <article className="product-card" key={product.id}>
                     <button
                       className="product-photo-button"
                       onClick={() => handleCardAdd(product)}
-                      disabled={product.stock < 1}
+                      disabled={remainingStock < 1}
                       aria-label={`Add ${product.name} to cart`}
                     >
                       <img
@@ -937,7 +941,11 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                         <Plus aria-hidden="true" /> Add to cart {currentVariant ? `· ${getVariantLabel(currentVariant)}` : ""}
                       </span>
                       <span className="stock-counter">
-                        {product.stock < 1 ? "Just sold out" : `${product.stock} left`}
+                        {product.stock < 1
+                          ? "Just sold out"
+                          : remainingStock < 1
+                            ? "All in your bag"
+                            : `${remainingStock} left`}
                       </span>
                     </button>
                     <div className="product-details">
