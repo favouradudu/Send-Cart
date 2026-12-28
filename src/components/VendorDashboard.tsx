@@ -555,7 +555,15 @@ export function VendorDashboard() {
                 : "Your store is upgraded to Pro Merchant! Enjoy unlimited orders.",
             );
           }
-      }
+          break;
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : "Payment not confirmed yet";
+          lastError = msg;
+          if (msg.toLowerCase().includes("already been used")) {
+            confirmedRefs.push(tx.reference);
+          }
+        }
+    }
 
       if (confirmedRefs.length > 0) {
         setPendingUpgrades((prev) => prev.filter((tx) => !confirmedRefs.includes(tx.reference)));
