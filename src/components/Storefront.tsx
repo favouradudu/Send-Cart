@@ -380,6 +380,11 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
       document.getElementById("delivery-address")?.focus();
       return;
     }
+    if (cleanAddress.length > 300) {
+      toast.error("Please keep your delivery address under 300 characters.");
+      document.getElementById("delivery-address")?.focus();
+      return;
+        }
 
     setSubmittingOrder(true);
 
@@ -1317,16 +1322,20 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                     );
                   })}
                 </select>
-                 
+                
                 <label htmlFor="delivery-address">Street address & nearest landmark</label>
                 <Textarea
                   id="delivery-address"
                   placeholder="e.g. 14 Market Road, beside First Bank, or street address with nearest landmark"
                   autoComplete="street-address"
                   rows={2}
+                  maxLength={300}
                   value={deliveryAddress}
                   onChange={(event) => setDeliveryAddress(event.target.value)}
                 />
+                <span style={{ fontSize: "11px", color: "var(--muted-foreground)", textAlign: "right" }}>
+                  {deliveryAddress.length}/300
+                </span>
               </div>
 
               <div className="delivery-summary">
