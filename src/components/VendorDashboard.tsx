@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SendCartLogo } from "@/components/SendCartLogo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { FeedbackModal } from "@/components/FeedbackModal";
-import { startPaystackUpgrade, verifyPaystackUpgrade } from "@/lib/paystack.functions";
+import { startPaystackUpgrade, verifyPaystackUpgrade } from "@/lib/paystack-client";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowRight,
