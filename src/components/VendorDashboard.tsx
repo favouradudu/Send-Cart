@@ -839,6 +839,9 @@ export function VendorDashboard() {
     setProfile(null);
     setProducts([]);
     setOrders([]);
+    setPendingUpgrades([]);
+    setEmail("");
+    setPassword("");
     toast.success("You’re signed out.");
   };
 
