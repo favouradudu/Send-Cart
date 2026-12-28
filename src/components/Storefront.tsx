@@ -146,6 +146,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [isLoading, setIsLoading] = useState(() => storeSlug !== DEMO_SLUG);
   const [notFound, setNotFound] = useState(false);
+  const [storeClosed, setStoreClosed] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [accountCopied, setAccountCopied] = useState(false);
@@ -165,6 +166,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
         setProfile(DEMO_PROFILE);
         setProducts(DEMO_PRODUCTS);
         setNotFound(false);
+        setStoreClosed(false);
         setLoadError(false);
         setIsLoading(false);
         return;
@@ -192,6 +194,11 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
 
         // Clean query with no matching record -> Legitimate 404
         if (!shop) {
+          const { data: closedData } = await supabase.rpc("is_store_slug_closed" as any, {
+            p_slug: storeSlug,
+          });
+          if (!active) return;
+          setStoreClosed(Boolean(closedData));
           setNotFound(true);
           setLoadError(false);
           setProducts([]);
@@ -199,6 +206,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           return;
         }
 
+        setStoreClosed(false);
         setNotFound(false);
         setLoadError(false);
 
@@ -600,17 +608,29 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             <div className="space-y-2">
               <p className="eyebrow" style={{ justifyContent: "center" }}>
                 <span aria-hidden="true" />
-                <span>404 · STORE NOT FOUND</span>
+                <span>{storeClosed ? "SHOP NOT OPEN YET" : "404 · STORE NOT FOUND"}</span>
               </p>
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                This shop is unavailable
+                {storeClosed ? "This shop isn’t open yet" : "This shop is unavailable"}
               </h1>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                We couldn’t find an active store at{" "}
-                <code className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">
-                  /s/{storeSlug}
-                </code>
-                . The link may have been mistyped or the merchant may have updated their handle.
+                {storeClosed ? (
+                  <>
+                    The store at{" "}
+                    <code className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">
+                      /s/{storeSlug}
+                    </code>{" "}
+                    is still getting ready. Please check back soon.
+                  </>
+                ) : (
+                  <>
+                    We couldn’t find an active store at{" "}
+                    <code className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded text-foreground">
+                      /s/{storeSlug}
+                    </code>
+                    . The link may have been mistyped or the merchant may have updated their handle.
+                  </>
+                )}
               </p>
             </div>
 
