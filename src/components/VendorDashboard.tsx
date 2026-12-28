@@ -529,33 +529,32 @@ export function VendorDashboard() {
           confirmedAny = true;
           confirmedRefs.push(tx.reference);
 
-          if (result.tier === "credits" && "order_credits" in result) {
-            setProfile((prev) => (prev ? { ...prev, order_credits: result.order_credits } : prev));
+          if (
+            result.tier === "credits" &&
+            "order_credits" in result &&
+            typeof result.order_credits === "number"
+          ) {
+            const credits = result.order_credits;
+            setProfile((prev) => (prev ? { ...prev, order_credits: credits } : prev));
             toast.success("50 order credits added to your store! Thank you.");
-          } else if ("plan" in result) {
+          } else if ("plan" in result && result.plan) {
+            const nextPlan = result.plan;
+            const nextExpiry = result.plan_expires_at ?? null;
             setProfile((prev) =>
               prev
                 ? {
                     ...prev,
-                    plan: result.plan,
-                    plan_expires_at: result.plan_expires_at,
+                    plan: nextPlan,
+                    plan_expires_at: nextExpiry,
                   }
                 : prev,
             );
             toast.success(
-              result.plan === "power"
+              nextPlan === "power"
                 ? "Your store is upgraded to Power Store!"
                 : "Your store is upgraded to Pro Merchant! Enjoy unlimited orders.",
             );
           }
-          break;
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : "Payment not confirmed yet";
-          lastError = msg;
-          if (msg.toLowerCase().includes("already been used")) {
-            confirmedRefs.push(tx.reference);
-          }
-        }
       }
 
       if (confirmedRefs.length > 0) {
