@@ -1211,10 +1211,14 @@ export function VendorDashboard() {
       .eq("id", order.id)
       .eq("vendor_id", userId);
 
-    if (error) {
-      toast.error("We couldn’t update this order.");
+     if (error) {
+      toast.error(
+        error.message?.includes("Cancelled orders can't be reopened")
+          ? "Cancelled orders can’t be reopened. Ask the buyer to order again."
+          : "We couldn’t update this order."
+      );
       return;
-    }
+        }
 
     setOrders((current) =>
       current.map((item) => (item.id === order.id ? { ...item, status, ...(noteText ? { dispatch_note: noteText } : {}) } : item))
@@ -3139,11 +3143,16 @@ function OrderRow({
           className="order-status-select"
           aria-label={`Update ${order.order_number} status`}
           value={order.status}
+          disabled={order.status === "cancelled"}
           onChange={(event) => onStatusChange(event.target.value as OrderStatus)}
         >
-          {Object.entries(statusLabels).map(([key, label]) => (
-            <option value={key} key={key}>{label}</option>
-          ))}
+          {order.status === "cancelled" ? (
+            <option value="cancelled">{statusLabels.cancelled}</option>
+          ) : (
+            Object.entries(statusLabels).map(([key, label]) => (
+              <option value={key} key={key}>{label}</option>
+            ))
+          )}
         </select>
       ) : null}
     </article>
