@@ -3002,6 +3002,8 @@ export function VendorDashboard() {
               borderRadius: "16px",
               maxWidth: "420px",
               width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
               padding: "1.25rem",
               display: "flex",
               flexDirection: "column",
