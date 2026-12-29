@@ -1221,7 +1221,7 @@ export function VendorDashboard() {
     );
     toast.success(`Order ${order.order_number} marked ${statusLabels[status]?.toLowerCase() ?? status}.`);
       
-    const phone = order.customer_phone.replace(/\D/g, "");
+    const phone = formatWhatsAppPhone(order.customer_phone);
     if (phone.length >= 8) {
       let message = "";
 
