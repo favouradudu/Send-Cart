@@ -882,7 +882,9 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                 </button>
               ))}
             </div>
-            <span className="stock-note">In stock & ready to dispatch <Check aria-hidden="true" /></span>
+            {filteredProducts.some((p) => p.stock > 0) && (
+              <span className="stock-note">In stock & ready to dispatch <Check aria-hidden="true" /></span>
+            )}
           </div>  
           {isLoading ? (
             <div className="empty-store">Just opening our doors…</div>
