@@ -91,10 +91,10 @@ function PrivacyPage() {
               <span>
                 Email:{" "}
                 <a
-                  href="mailto:favouradudu33@gmail.com"
+                  href="mailto:hellosendcart@gmail.com"
                   style={{ textDecoration: "underline", color: "inherit" }}
                 >
-                  <strong>favouradudu33@gmail.com</strong>
+                  <strong>hellosendcart@gmail.com</strong>
                 </a>
               </span>
             </div>
