@@ -1546,11 +1546,32 @@ export function VendorDashboard() {
 
   const matchesOrderSearch = (order: OrderRecord) => `${order.customer_name} ${order.order_number} ${order.customer_phone}`.toLowerCase().includes(orderSearch.toLowerCase());
   const filteredOrders = orders.filter((order) => (orderFilter === "all" || order.status === orderFilter) && matchesOrderSearch(order));
-  const exportOrdersToCSV = () => {
+  const exportOrdersToCSV = async () => {
     const listToExport = filteredOrders.length ? filteredOrders : orders;
     if (!listToExport.length) {
       toast.error("No orders to export.");
       return;
+    }
+
+    const orderIds = listToExport.map((ord) => ord.id);
+    const { data: itemRows, error: itemsError } = await supabase
+      .from("order_items")
+      .select("order_id, product_name, variant, quantity")
+      .in("order_id", orderIds);
+
+    if (itemsError) {
+      toast.error("Could not load ordered items for export.");
+      return;
+    }
+
+    const itemsByOrder = new Map<string, string[]>();
+    for (const row of itemRows ?? []) {
+      const label = row.variant && row.variant !== "Standard"
+        ? `${row.quantity}× ${row.product_name} (${row.variant})`
+        : `${row.quantity}× ${row.product_name}`;
+      const existing = itemsByOrder.get(row.order_id) ?? [];
+      existing.push(label);
+      itemsByOrder.set(row.order_id, existing);
     }
 
     const headers = [
@@ -1558,6 +1579,7 @@ export function VendorDashboard() {
       "Date",
       "Customer Name",
       "Customer Phone",
+      "Items Ordered",
       "Delivery Zone",
       "Delivery Address / Landmark",
       "Status",
@@ -1578,6 +1600,7 @@ export function VendorDashboard() {
       escapeCSV(ord.customer_name),
       // \t tab prefix ensures Excel preserves leading zeros in Nigerian numbers (e.g. 080...)
       escapeCSV(ord.customer_phone ? `\t${ord.customer_phone}` : ""),
+      escapeCSV((itemsByOrder.get(ord.id) ?? []).join("; ")),
       escapeCSV(ord.delivery_zone),
       escapeCSV(ord.delivery_address || ""),
       escapeCSV(statusLabels[ord.status] || ord.status),
@@ -2084,7 +2107,7 @@ export function VendorDashboard() {
               <Button
                 variant="outline"
                 className="order-export-btn"
-                onClick={exportOrdersToCSV}
+                onClick={() => void exportOrdersToCSV()}
                 title="Download orders as Excel / CSV spreadsheet"
               >
                 <Download className="w-3.5 h-3.5 mr-1.5" /> Export CSV
