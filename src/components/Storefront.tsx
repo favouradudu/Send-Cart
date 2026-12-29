@@ -657,7 +657,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           <span>Non-custodial sovereign retail infrastructure. Direct orders. Direct payments.</span>
           <div className="store-footer-links">
             <a href="/terms#pricing">Platform Pricing</a>
-            <a href="mailto:favouradudu33@gmail.com">Contact Support</a>
+            <a href="mailto:hellosendcart@gmail.com">Contact Support</a>
           </div>
         </footer>
       </div>
@@ -1029,7 +1029,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           <span>Thoughtfully curated. Delivered directly to your door.</span>
           <div className="store-footer-links">
             <a href="/terms#pricing">Platform Pricing</a>
-            <a href="mailto:favouradudu33@gmail.com">Contact Support</a>
+            <a href="mailto:hellosendcart@gmail.com">Contact Support</a>
             <a href="/terms">Terms</a>
             <a href="/privacy">Privacy</a>
             <a href="/dashboard">
