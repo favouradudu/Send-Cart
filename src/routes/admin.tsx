@@ -400,7 +400,7 @@ function AdminOfficeRoute() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="favouradudu33@gmail.com"
+                placeholder="hellosendcart@gmail.com"
                 required
                 className="border-stone-700 bg-stone-950 text-stone-100 placeholder:text-stone-600"
               />
