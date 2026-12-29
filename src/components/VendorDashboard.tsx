@@ -1225,28 +1225,32 @@ export function VendorDashboard() {
     if (phone.length >= 8) {
       let message = "";
 
-      if (status === "dispatched") {
+    if (status === "dispatched") {
         const dest = order.delivery_address || order.delivery_zone;
         message =
           `Hello ${order.customer_name}, great news from ${profile?.store_name}!\n\n` +
-          `Your order ${order.order_number} has been dispatched! 🛵📦\n\n` +
-          `📍 Destination: ${dest}\n` +
-          (dispatchInfo?.riderPhone ? `📞 Rider / Driver Phone: ${dispatchInfo.riderPhone}\n` : "") +
-          (dispatchInfo?.waybillNote ? `📋 Waybill / Park Note: ${dispatchInfo.waybillNote}\n` : "") +
+          `Your order ${order.order_number} has been dispatched!\n\n` +
+          `Destination: ${dest}\n` +
+          (dispatchInfo?.riderPhone ? `Rider / Driver Phone: ${dispatchInfo.riderPhone}\n` : "") +
+          (dispatchInfo?.waybillNote ? `Waybill / Park Note: ${dispatchInfo.waybillNote}\n` : "") +
           `\nPlease keep your phone reachable. Thank you for shopping with us!`;
       } else if (status === "paid") {
         message =
-          `Hello ${order.customer_name}, your payment for order ${order.order_number} has been confirmed by ${profile?.store_name}! 🎉\n\n` +
+          `Hello ${order.customer_name}, your payment for order ${order.order_number} has been confirmed by ${profile?.store_name}!\n\n` +
           `We are currently preparing and packing your package for dispatch.`;
       } else if (status === "delivered") {
         message =
-          `Hello ${order.customer_name}, your order ${order.order_number} from ${profile?.store_name} has been marked as delivered! 📦✨\n\n` +
+          `Hello ${order.customer_name}, your order ${order.order_number} from ${profile?.store_name} has been marked as delivered!\n\n` +
           `Thank you for trusting us! Please let us know if everything arrived safely.`;
       } else {
         message = `Hello ${order.customer_name}, update from ${profile?.store_name}: your order ${order.order_number} is now ${statusLabels[status]?.toLowerCase() ?? status}.`;
       }
 
-      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+      window.open(
+        `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`,
+        "_blank",
+        "noopener,noreferrer"
+      );
     }
   };
 
