@@ -105,7 +105,7 @@ export const DEFAULT_DELIVERY_ZONES: Record<string, { fee: number }> = {
 };
 
 export const DEMO_SLUG = "sendcart";
-export const DEMO_VENDOR_PHONE = "2348161323856";
+export const DEMO_VENDOR_PHONE = "2348000000000";
 
 export function formatWhatsAppPhone(phone: string): string {
   const digits = (phone || "").replace(/\D/g, "");
