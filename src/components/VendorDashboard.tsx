@@ -2660,7 +2660,7 @@ export function VendorDashboard() {
           >
             Share Feedback
           </button>
-          <a href="mailto:favouradudu33@gmail.com">Contact Support</a>
+          <a href="mailto:hellosendcart@gmail.com">Contact Support</a>
           <a href="/terms">Terms of Service</a>
           <a href="/privacy">Privacy Policy</a>
           <a href="/">Storefront <ArrowUpRight /></a>
