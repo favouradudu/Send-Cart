@@ -1426,8 +1426,10 @@ export function VendorDashboard() {
 
     ctx.font = "600 28px sans-serif";
     ctx.fillStyle = "#94A3B8";
-    ctx.fillText("🛡️ Verified Merchant", 720, 198);
-
+    ctx.textAlign = "right";
+    ctx.fillText("Dispatch Summary", 960, 198);
+    ctx.textAlign = "left";
+    
     // 3. Date & Category Tag
     const dateFormatted = new Date().toLocaleDateString("en-NG", {
       weekday: "long",
@@ -2010,11 +2012,22 @@ export function VendorDashboard() {
                       </button>
 
                       <small className="product-variants-note">
-                        · {product.variants.join(", ") || "Standard"}
+                        · {product.variants.length
+                          ? product.variants.map((v) => parseVariant(v, product.price).name).join(", ")
+                          : "Standard"}
                       </small>
                     </div>
                   </div>
-                  <strong>{formatNaira(product.price)}</strong>
+                  <strong>
+                    {(() => {
+                      const prices = product.variants.length
+                        ? product.variants.map((v) => parseVariant(v, product.price).price)
+                        : [product.price];
+                      const min = Math.min(...prices);
+                      const max = Math.max(...prices);
+                      return min !== max ? `From ${formatNaira(min)}` : formatNaira(product.price);
+                    })()}
+                  </strong>
                   <Button variant="ghost" size="icon" aria-label={`Duplicate ${product.name}`} title="Duplicate" onClick={() => duplicateProduct(product)}><Copy /></Button>
                   <Button variant="ghost" size="icon" aria-label={`Edit ${product.name}`} onClick={() => editProduct(product)}><Settings2 /></Button>
                   <Button variant="ghost" size="icon" aria-label={product.visible ? `Hide ${product.name}` : `Show ${product.name}`} onClick={() => void toggleProduct(product)}>{product.visible ? <EyeOff /> : <Eye />}</Button>
@@ -2992,9 +3005,9 @@ export function VendorDashboard() {
               <img src={dispatchImageUrl} alt="Dispatch Summary Card" style={{ width: "100%", height: "auto", display: "block" }} />
             </div>
 
-            <div style={{ display: "flex", gap: "0.5rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
               <Button
-                style={{ flex: 1, background: "#10b981", color: "#fff", fontWeight: 600 }}
+                style={{ flex: "1 1 200px", background: "#10b981", color: "#fff", fontWeight: 600, whiteSpace: "normal", textAlign: "center" }}
                 onClick={() => {
                   const a = document.createElement("a");
                   a.href = dispatchImageUrl;
@@ -3006,7 +3019,11 @@ export function VendorDashboard() {
               >
                 Download for WhatsApp Status
               </Button>
-              <Button variant="outline" onClick={() => setDispatchModalOpen(false)}>
+              <Button
+                variant="outline"
+                style={{ flex: "1 1 auto" }}
+                onClick={() => setDispatchModalOpen(false)}
+              >
                 Close
               </Button>
             </div>
