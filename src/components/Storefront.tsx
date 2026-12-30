@@ -1207,19 +1207,19 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                       <div className="bank-details">
                         <div><span>Direct bank transfer</span><strong>{displayOrder.customer_name ? profile.bank_name : ""}</strong></div>
                         <div>
-                          <div><strong className="bank-number">{profile.bank_account}</strong><span>{profile.bank_account_name}</span></div>
+                        <div><strong className="bank-number">{profile.bank_account}</strong><span>{profile.bank_account_name}</span></div>
                           <div className="payment-screenshot-notice">
                             <Camera aria-hidden="true" />
                             <div>
-                              <strong>Payment proof required:</strong>
-                              <span>Transfer to the account above and reply with your receipt/screenshot on WhatsApp to dispatch your order.</span>
+                              <strong>How to complete payment:</strong>
+                              <span>1. Copy the account number and transfer. 2. Tap below to send your receipt on WhatsApp.</span>
                             </div>
                           </div>
                           <Button variant="outline" size="icon" aria-label="Copy account number" onClick={() => void copyAccount()}>
                             {accountCopied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
                           </Button>
                         </div>
-                        <small>Please confirm these details with the seller on WhatsApp before transferring.</small>
+                        <small>Double-check the account name matches this shop before sending.</small>
                       </div>
                     ) : (
                       <div className="bank-details" style={{ textAlign: "left" }}>
@@ -1377,7 +1377,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                     </>
                   ) : (
                     <>
-                      Place order on WhatsApp <ArrowUpRight aria-hidden="true" />
+                      Save order &amp; see payment details <ArrowUpRight aria-hidden="true" />
                     </>
                   )}
                 </Button>
