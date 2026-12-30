@@ -1321,9 +1321,9 @@ export function VendorDashboard() {
         <a href="/" className="auth-back-link"><ArrowRight className="back-arrow" /> Back to the shop</a>
         <div className="auth-card">
           <span className="auth-monogram">S</span>
-          <p className="eyebrow">A little room of your own</p>
-          <h1>{authMode === "signin" ? "Welcome back." : "Let’s open your shop."}</h1>
-          <p className="auth-description">{authMode === "signin" ? "Sign in to manage your orders and products." : "Create your account. Your shop profile is made as soon as you join."}</p>
+          <p className="eyebrow">{authMode === "signin" ? "Seller dashboard" : "Live in 2 minutes"}</p>
+          <h1>{authMode === "signin" ? "Welcome ." : "Create your free shop link."}</h1>
+          <p className="auth-description">{authMode === "signin" ? "Sign in to manage your orders and products." : "No BVN, no card, no commission. Add your items right after you join."}</p>
           <Button variant="outline" className="social-login-button" disabled={authBusy} onClick={() => void socialSignIn("google")}><GoogleMark /> Continue with Google</Button>
           <div className="form-divider"><span>or with your email</span></div>
           <label htmlFor="vendor-email">Email address</label><Input id="vendor-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
