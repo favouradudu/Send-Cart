@@ -341,12 +341,8 @@ export function buildWhatsAppOrderMessage(input: {
     `Subtotal: ${formatNaira(input.subtotal)}`,
     `Delivery: ${deliveryFeeDisplay}`,
     isZeroFee ? `Total to transfer for items: ${formatNaira(input.subtotal)}` : `Total: ${totalDisplay}`,
-    "",
-    "Bank transfer details:",
-    bankDetails,
-    input.bankAccountName || null,
-    "",
-    "Payment proof: Please reply to this message with your payment screenshot/receipt to confirm dispatch.",
+        "",
+    "I'll transfer to your bank account and send my payment receipt here once done.",
   ]
     .filter((line) => line !== null)
     .join("\n");
