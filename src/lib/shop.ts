@@ -101,7 +101,7 @@ export type ShopProfile = {
 export const DEFAULT_DELIVERY_ZONES: Record<string, { fee: number }> = {
   "Local Dispatch Rider (Within town)": { fee: 1000 },
   "Motor Park Waybill (Interstate)": { fee: 2500 },
-  "Nationwide Doorstep Courier": { fee: 4500 },
+  "Nationwide Doorstep Courier (Confirm on WhatsApp)": { fee: 0 },
 };
 
 export const DEMO_SLUG = "sendcart";
