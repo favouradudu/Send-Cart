@@ -407,7 +407,7 @@ export function VendorDashboard() {
           ? "Booster Pack (+50 Order Credits)"
           : upgradeTier === "pro"
             ? "Pro Merchant (Up to 50 Products · Unlimited Orders)"
-            : "Power Store (Unlimited Products · Custom Domain)";
+            : "Power Store (Unlimited Products · Unlimited Orders)";
 
       // 1. Create the pending transaction and unguessable reference on the server
       const {
@@ -1691,7 +1691,7 @@ export function VendorDashboard() {
               <div>
                 <p className="eyebrow">Commerce Infrastructure</p>
                 <h2>Built to protect and scale your trade.</h2>
-                <p>Free for up to 30 monthly orders. Upgrade for automated fraud protection, 1-tap WhatsApp dispatch cards, and unlimited trade.</p>
+                <p>Free for up to 8 active products and 30 monthly orders. Upgrade for extra order credits, more product slots, and unlimited orders.</p>
               </div>
               <div className="plan-prices">
                 <Button
@@ -1709,7 +1709,7 @@ export function VendorDashboard() {
                   className="plan-upgrade-btn"
                   onClick={() => setUpgradeTier("pro")}
                 >
-                  <Sparkles /> <strong>₦4,500</strong> · Pro / mo (Unlimited + Fraud Shield)
+                 <strong>₦4,500</strong> · Pro / mo (50 products · Unlimited orders)
                 </Button>
                 <Button
                   type="button"
@@ -1718,7 +1718,7 @@ export function VendorDashboard() {
                   className="plan-upgrade-btn"
                   onClick={() => setUpgradeTier("power")}
                 >
-                  <strong>₦10,000</strong> · Power Store (Custom Domain + Priority)
+                  <strong>₦10,000</strong> · Power Store / mo (Unlimited products &amp; orders)
                 </Button>
               </div>
               {pendingUpgrades.length > 0 && (
@@ -2929,7 +2929,7 @@ export function VendorDashboard() {
                       ? "Booster Pack (+50 Order Credits · Never Expires)"
                       : upgradeTier === "pro"
                         ? "Pro Merchant (Up to 50 Products · Unlimited Orders)"
-                        : "Power Store (Unlimited Products · Custom Domain)"}
+                        : "Power Store (Unlimited Products · Unlimited Orders)"}
                   </strong>
                 </p>
                 <p style={{ margin: "0.25rem 0", fontSize: "14px" }}>
