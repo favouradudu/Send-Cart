@@ -82,8 +82,8 @@ function TermsPage() {
             <ul className="legal-list">
               <li><strong>Starter (Free):</strong> ₦0 / month. Up to 8 active products and 30 customer orders per calendar month.</li>
               <li><strong>Booster Pack:</strong> ₦1,000 one-off payment for an additional 50 order credits. Credits never expire and activate when your monthly quota is exhausted.</li>
-              <li><strong>Pro Merchant:</strong> ₦4,500 per month for up to 50 products, unlimited orders, and priority software updates.</li>
-              <li><strong>Power Store:</strong> ₦10,000 per month for unlimited products, unlimited orders, custom domain support, and dedicated onboarding assistance.</li>
+              <li><strong>Pro Merchant:</strong> ₦4,500 per month for up to 50 active products and unlimited orders.</li>
+              <li><strong>Power Store:</strong> ₦10,000 per month for unlimited active products and unlimited orders.</li>
             </ul>
             <p>
               Subscription fees cover software hosting, storage, and platform maintenance only. SendCart 
