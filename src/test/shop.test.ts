@@ -19,7 +19,7 @@ describe("Nigerian shop order rules", () => {
     ]);
   });
   
-  it("puts the customer, delivery, itemised total, and bank details into the WhatsApp message", () => {
+  it("puts the customer, delivery, and itemised total into the WhatsApp message", () => {
     const message = buildWhatsAppOrderMessage({
       orderNumber: "SC-ORD-1234ABCD",
       customerName: "Ada",
@@ -39,6 +39,7 @@ describe("Nigerian shop order rules", () => {
     expect(message).toContain("Lagos Mainland");
     expect(message).toContain("Linen Set (M) × 1 — ₦48,500");
     expect(message).toContain("Total: ₦51,000");
-    expect(message).toContain("Access Bank · 0123456789");
+    expect(message).toContain("send my payment receipt here");
+    expect(message).not.toContain("Access Bank · 0123456789");
   });
 });
