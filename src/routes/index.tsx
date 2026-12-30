@@ -35,11 +35,8 @@ function LandingPage() {
         </div>
         <div className="landing-nav-actions">
           <ThemeToggle />
-          <Link to="/s/$storeSlug" params={{ storeSlug: "sendcart" }} className="landing-nav-link">
-            See Example Store
-          </Link>
           <Link to="/dashboard" className="landing-nav-btn">
-            Open Dashboard
+            Sign in
           </Link>
         </div>
       </header>
