@@ -53,7 +53,7 @@ function LandingPage() {
         </h1>
 
         <p className="landing-subtitle">
-          Give your buyers a fast, mobile catalog with one-tap WhatsApp checkout, custom delivery zones, and verified direct bank transfers. Zero commission fees.
+          Give your buyers a fast mobile catalog with itemised WhatsApp checkout, custom delivery fees, and direct bank transfers straight to your account. SendCart never holds your money.
         </p>
 
         <div className="landing-cta-group">
@@ -68,8 +68,52 @@ function LandingPage() {
         </div>
 
         <p className="landing-footnote">
-          Free Starter plan includes up to 8 active products and 30 orders every month. No credit card required.
+          Start free — 8 products &amp; 30 orders/month. No card, no auto-billing.
         </p>
+
+        {/* Compact sample WhatsApp order ticket */}
+        <div
+          aria-label="Example WhatsApp order message"
+          style={{
+            maxWidth: "360px",
+            width: "100%",
+            margin: "28px auto 0",
+            padding: "16px",
+            borderRadius: "14px",
+            border: "1px solid var(--border)",
+            background: "var(--card)",
+            color: "var(--foreground)",
+            textAlign: "left",
+            fontSize: "12.5px",
+            lineHeight: 1.5,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", paddingBottom: "8px", borderBottom: "1px solid var(--border)" }}>
+            <strong style={{ fontSize: "12px", letterSpacing: "0.02em" }}>Order · SC-ORD-3CAFD25F</strong>
+            <span style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>Sample ticket</span>
+          </div>
+          <div style={{ display: "grid", gap: "3px", marginBottom: "10px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}>
+              <span>Oud Mist Perfume 50ml × 1</span>
+              <strong>₦12,000</strong>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "12px" }}>
+              <span>Classic Black Tee (XL) × 1</span>
+              <strong>₦7,500</strong>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", color: "var(--muted-foreground)" }}>
+              <span>Local Dispatch Rider</span>
+              <span>₦1,000</span>
+            </div>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", paddingTop: "8px", borderTop: "1px solid var(--border)", fontWeight: 700, fontSize: "13px" }}>
+            <span>Total</span>
+            <span>₦20,500</span>
+          </div>
+          <p style={{ margin: "10px 0 0", fontSize: "11.5px", color: "var(--muted-foreground)" }}>
+            I&apos;ll transfer to your bank account and send my payment receipt here once done.
+          </p>
+        </div>
 
         {/* Feature Highlights Grid */}
         <div className="landing-features-grid">
