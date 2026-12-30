@@ -106,6 +106,47 @@ function LandingPage() {
             </p>
           </div>
         </div>
+        
+        {/* How It Works */}
+        <section style={{ marginTop: "56px" }}>
+          <p className="eyebrow" style={{ marginBottom: "8px" }}>
+            How it works
+          </p>
+          <h2 style={{ fontSize: "24px", fontWeight: 600, marginBottom: "20px" }}>
+            Live in three simple steps.
+          </h2>
+          <div className="landing-features-grid">
+            <div className="landing-feature-card">
+              <div className="landing-feature-icon" style={{ fontWeight: 700, fontSize: "15px" }}>
+                1
+              </div>
+              <h3>Set up your shop</h3>
+              <p>
+                Add your products, prices, delivery areas, whatsapp number and the bank account buyers should transfer to.
+              </p>
+            </div>
+
+            <div className="landing-feature-card">
+              <div className="landing-feature-icon" style={{ fontWeight: 700, fontSize: "15px" }}>
+                2
+              </div>
+              <h3>Share your link</h3>
+              <p>
+                Put your store link or QR code in your Instagram bio, TikTok profile, or WhatsApp status.
+              </p>
+            </div>
+
+            <div className="landing-feature-card">
+              <div className="landing-feature-icon" style={{ fontWeight: 700, fontSize: "15px" }}>
+                3
+              </div>
+              <h3>Take orders on WhatsApp</h3>
+              <p>
+                Buyers send an itemised order straight to your WhatsApp and pay directly into your bank.
+              </p>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Footer */}
@@ -115,6 +156,7 @@ function LandingPage() {
           <span>· The independent social commerce tool</span>
         </div>
         <div className="landing-footer-links">
+          <Link to="/faq">FAQ</Link>
           <Link to="/terms">Terms of Service</Link>
           <Link to="/privacy">Privacy Policy</Link>
           <button
