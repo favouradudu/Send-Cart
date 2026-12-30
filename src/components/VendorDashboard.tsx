@@ -2456,7 +2456,7 @@ export function VendorDashboard() {
                         <Truck />
                         <div>
                           <h3>Getting there</h3>
-                          <p>Set the flat delivery rate for each area you serve.</p>
+                          <p>Set a flat delivery rate for each area, or enter ₦0 to have buyers pay only for items and confirm shipping on WhatsApp (or pay the rider/driver on arrival).</p>
                         </div>
                       </div>
                       {Object.entries(settings.delivery_zones).map(([zone, detail]) => (
