@@ -132,17 +132,17 @@ export function getDeliveryFeeLabel(zoneName: string, fee: number): string {
     return "Fee confirmed on WhatsApp";
   }
 
-  // 2. Interstate bus park / driver pickup
+    // 2. Interstate bus park / driver pickup
   if (lower.includes("park") || lower.includes("waybill")) {
-    return "₦0 (Pay driver at park upon collection)";
+    return "Pay driver at park upon collection";
   }
 
   // 3. Local doorstep rider / dispatch
   if (lower.includes("rider") || lower.includes("arrival") || lower.includes("doorstep") || lower.includes("dispatch")) {
-    return "₦0 (Pay rider on arrival)";
+    return "Pay rider on arrival";
   }
 
-  return "₦0 (Pay on arrival)";
+  return "Pay on arrival";
 }
 
 export const DEMO_PROFILE: ShopProfile = {
