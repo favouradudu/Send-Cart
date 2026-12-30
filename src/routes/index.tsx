@@ -109,7 +109,7 @@ function LandingPage() {
         
         {/* How It Works */}
         <section style={{ marginTop: "56px" }}>
-          <p className="eyebrow" style={{ marginBottom: "8px" }}>
+          <p className="eyebrow" style={{ marginBottom: "8px", textAlign: "center" }}>
             How it works
           </p>
           <h2 style={{ fontSize: "24px", fontWeight: 600, marginBottom: "20px" }}>
@@ -122,7 +122,7 @@ function LandingPage() {
               </div>
               <h3>Set up your shop</h3>
               <p>
-                Add your products, prices, delivery areas, whatsapp number and the bank account buyers should transfer to.
+                Add your products, prices, delivery areas, Whatsapp number and the bank account buyers should transfer to.
               </p>
             </div>
 
