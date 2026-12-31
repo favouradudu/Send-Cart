@@ -313,7 +313,30 @@ function OrderTrackingPage() {
             </Button>
           </div>
         )}
+
+        <p
+          style={{
+            marginTop: "28px",
+            textAlign: "center",
+            fontSize: "12px",
+            color: "var(--muted-foreground)",
+          }}
+        >
+          Sell on WhatsApp?{" "}
+          <a
+            href="/"
+            style={{
+              color: "var(--foreground)",
+              textDecoration: "underline",
+              textUnderlineOffset: "3px",
+              fontWeight: 500,
+            }}
+          >
+            Get your own free shop link →
+          </a>
+        </p>
       </div>
     </main>
   );
 }
+
