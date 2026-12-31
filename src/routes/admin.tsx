@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { formatNaira } from "@/lib/shop";
-import { adminVerifyPaystackUpgrade } from "@/lib/paystack-client";
+import { adminVerifyPaystackUpgrade, adminGenerateResetLink } from "@/lib/paystack-client";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -135,7 +135,13 @@ function AdminOfficeRoute() {
   const [creditDelta, setCreditDelta] = useState<number>(50);
   const [actionReason, setActionReason] = useState("");
   const [submittingAction, setSubmittingAction] = useState(false);
-
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetReason, setResetReason] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [generatedResetLink, setGeneratedResetLink] = useState("");
+  const [resetResultNote, setResetResultNote] = useState("");
+  
   useEffect(() => {
     let active = true;
 
@@ -680,8 +686,8 @@ function AdminOfficeRoute() {
         {/* TAB 2: VENDORS INSPECTOR */}
         {activeTab === "vendors" && (
           <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="relative flex-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative flex-1 min-w-[200px]">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-stone-500" />
                 <Input
                   placeholder="Search by store name, slug, or vendor ID..."
@@ -690,6 +696,19 @@ function AdminOfficeRoute() {
                   className="pl-9 bg-stone-900 border-stone-800 text-stone-100 placeholder:text-stone-600 text-xs sm:text-sm"
                 />
               </div>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setResetEmail("");
+                  setResetReason("Verified owner via Gmail");
+                  setGeneratedResetLink("");
+                  setResetResultNote("");
+                  setResetDialogOpen(true);
+                }}
+                className="border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-xs h-9"
+              >
+                Reset link
+              </Button>
             </div>
 
             <div className="rounded-xl border border-stone-800 bg-stone-900/30 overflow-x-auto">
@@ -1017,6 +1036,103 @@ function AdminOfficeRoute() {
             </Button>
             <Button disabled={submittingAction} onClick={handleAdjustCredits} className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold">
               {submittingAction ? "Updating..." : "Apply Adjustment"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* GENERATE PASSWORD RESET LINK DIALOG */}
+      <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+        <DialogContent className="bg-stone-900 border-stone-800 text-stone-100">
+          <DialogHeader>
+            <DialogTitle className="text-stone-100">Generate Password Reset Link</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <p className="text-xs text-stone-400">
+              Only generate a link after confirming the seller emailed from their registered address.
+              The link works once and opens <span className="font-mono text-stone-300">/reset-password</span>.
+            </p>
+            <div>
+              <label className="block text-xs font-medium text-stone-300 mb-1">Registered Email</label>
+              <Input
+                type="email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="seller@example.com"
+                className="bg-stone-950 border-stone-700 text-stone-100 text-xs sm:text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-stone-300 mb-1">Mandatory Audit Reason</label>
+              <Textarea
+                value={resetReason}
+                onChange={(e) => setResetReason(e.target.value)}
+                placeholder="e.g. Verified owner via Gmail"
+                className="bg-stone-950 border-stone-700 text-stone-100 text-xs"
+              />
+            </div>
+            {resetResultNote && (
+              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+                {resetResultNote}
+              </p>
+            )}
+            {generatedResetLink && (
+              <div className="space-y-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
+                <p className="text-xs font-medium text-emerald-300">
+                  One-time reset link ready — copy and reply in Gmail:
+                </p>
+                <Input
+                  readOnly
+                  value={generatedResetLink}
+                  className="bg-stone-950 border-stone-700 text-stone-100 font-mono text-[11px]"
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-emerald-500/40 text-emerald-300 hover:bg-emerald-950 text-xs"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(generatedResetLink);
+                    toast.success("Reset link copied.");
+                  }}
+                >
+                  Copy link
+                </Button>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setResetDialogOpen(false)}
+              className="border-stone-700 text-stone-300"
+            >
+              Close
+            </Button>
+            <Button
+              disabled={resetBusy || !resetEmail.trim() || resetReason.trim().length < 4}
+              className="bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold"
+              onClick={async () => {
+                setResetBusy(true);
+                setGeneratedResetLink("");
+                setResetResultNote("");
+                try {
+                  const res = await adminGenerateResetLink({
+                    data: { email: resetEmail.trim(), reason: resetReason.trim() },
+                  });
+                  if (res.googleOnly) {
+                    setResetResultNote(res.message);
+                  } else {
+                    setGeneratedResetLink(res.actionLink);
+                    toast.success("One-time reset link generated.");
+                  }
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Could not generate reset link.");
+                } finally {
+                  setResetBusy(false);
+                }
+              }}
+            >
+              {resetBusy ? "Generating..." : "Generate reset link"}
             </Button>
           </DialogFooter>
         </DialogContent>
