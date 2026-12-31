@@ -82,3 +82,14 @@ export function adminVerifyPaystackUpgrade(args: { data: AdminVerifyUpgradePaylo
     transactionId: args.data.transactionId,
   });
 }
+
+export function adminGenerateResetLink(args: { data: { email: string; reason: string } }) {
+  return callPaymentAction<
+    | { googleOnly: true; email: string; message: string }
+    | { googleOnly: false; email: string; actionLink: string }
+  >({
+    action: "admin_generate_reset_link",
+    email: args.data.email,
+    reason: args.data.reason,
+  });
+}
