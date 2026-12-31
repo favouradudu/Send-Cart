@@ -34,9 +34,14 @@ const actionSchema = z.discriminatedUnion("action", [
     reference: z.string().min(1),
     tier: z.enum(["credits", "pro", "power"]),
   }),
-  z.object({
+    z.object({
     action: z.literal("admin_verify"),
     transactionId: z.string().uuid(),
+  }),
+  z.object({
+    action: z.literal("admin_generate_reset_link"),
+    email: z.string().trim().email(),
+    reason: z.string().trim().min(4).max(300),
   }),
 ]);
 
@@ -211,7 +216,74 @@ export const Route = createFileRoute("/api/public/paystack-action")({
             );
           }
 
+          if (input.action === "admin_generate_reset_link") {
+            const { data: isAdmin, error: roleErr } = await supabase.rpc("has_role", {
+              _user_id: userId,
+              _role: "admin",
+            });
+            if (roleErr || !isAdmin) {
+              return jsonWithCors({ error: "Forbidden: admin access required." }, 403, origin);
+            }
+
+            const targetEmail = input.email.toLowerCase();
+            const { data: linkData, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
+              type: "recovery",
+              email: targetEmail,
+              options: {
+                redirectTo: "https://sendcart.vercel.app/reset-password",
+              },
+            });
+
+            if (linkErr || !linkData?.properties?.action_link || !linkData.user) {
+              return jsonWithCors(
+                { error: linkErr?.message || "Could not generate a reset link for that email." },
+                400,
+                origin,
+              );
+            }
+
+            const providers = Array.isArray(linkData.user.app_metadata?.providers)
+              ? (linkData.user.app_metadata.providers as string[])
+              : [];
+            const usesGoogleOnly = providers.includes("google") && !providers.includes("email");
+
+            await supabaseAdmin.from("admin_action_log").insert({
+              actor_user_id: userId,
+              action: usesGoogleOnly
+                ? "checked_google_only_account"
+                : "generate_password_reset_link",
+              target_table: "auth.users",
+              target_id: linkData.user.id,
+              reason: input.reason,
+              details: { email: targetEmail, providers },
+            });
+
+            if (usesGoogleOnly) {
+              return jsonWithCors(
+                {
+                  googleOnly: true,
+                  email: targetEmail,
+                  message:
+                    "This account uses Google sign-in (no password). Tell the seller to tap Continue with Google.",
+                },
+                200,
+                origin,
+              );
+            }
+
+            return jsonWithCors(
+              {
+                googleOnly: false,
+                email: targetEmail,
+                actionLink: linkData.properties.action_link,
+              },
+              200,
+              origin,
+            );
+          }
+
           const secretKey = process.env["PAYSTACK_SECRET_KEY"];
+
           if (!secretKey) {
             return jsonWithCors(
               { error: "Payment gateway is currently not configured on the server." },
@@ -255,11 +327,17 @@ export const Route = createFileRoute("/api/public/paystack-action")({
             }
            
             if (pendingTx.status === "completed") {
-              const { data: vendorProfile } = await supabaseAdmin
+              const { data: rawVendorProfile } = await supabaseAdmin
                 .from("profiles")
-                .select("order_credits, plan, plan_expires_at")
+                .select("order_credits, plan, plan_expires_at" as "order_credits, plan")
                 .eq("id", userId)
                 .maybeSingle();
+
+              const vendorProfile = rawVendorProfile as {
+                order_credits?: number | null;
+                plan?: string | null;
+                plan_expires_at?: string | null;
+              } | null;
 
               if (input.tier === "credits") {
                 return jsonWithCors(
