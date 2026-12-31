@@ -141,6 +141,7 @@ function AdminOfficeRoute() {
   const [resetBusy, setResetBusy] = useState(false);
   const [generatedResetLink, setGeneratedResetLink] = useState("");
   const [resetResultNote, setResetResultNote] = useState("");
+  const [resetError, setResetError] = useState("");
   
   useEffect(() => {
     let active = true;
@@ -703,6 +704,7 @@ function AdminOfficeRoute() {
                   setResetReason("Verified owner via Gmail");
                   setGeneratedResetLink("");
                   setResetResultNote("");
+                  setResetError("");
                   setResetDialogOpen(true);
                 }}
                 className="border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 text-xs h-9"
@@ -1071,6 +1073,11 @@ function AdminOfficeRoute() {
                 className="bg-stone-950 border-stone-700 text-stone-100 text-xs"
               />
             </div>
+            {resetError && (
+              <p className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
+                {resetError}
+              </p>
+            )}
             {resetResultNote && (
               <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
                 {resetResultNote}
@@ -1115,6 +1122,7 @@ function AdminOfficeRoute() {
                 setResetBusy(true);
                 setGeneratedResetLink("");
                 setResetResultNote("");
+                setResetError("");
                 try {
                   const res = await adminGenerateResetLink({
                     data: { email: resetEmail.trim(), reason: resetReason.trim() },
@@ -1126,7 +1134,9 @@ function AdminOfficeRoute() {
                     toast.success("One-time reset link generated.");
                   }
                 } catch (err) {
-                  toast.error(err instanceof Error ? err.message : "Could not generate reset link.");
+                  const message = err instanceof Error ? err.message : "Could not generate reset link.";
+                  setResetError(message);
+                  toast.error(message);
                 } finally {
                   setResetBusy(false);
                 }
