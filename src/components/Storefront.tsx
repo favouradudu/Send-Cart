@@ -1035,7 +1035,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
             <a href="/terms">Terms</a>
             <a href="/privacy">Privacy</a>
             <a href="/dashboard">
-              Seller Dashboard <ArrowUpRight />
+              Start your free shop <ArrowUpRight />
             </a>
           </div>
         </footer>
