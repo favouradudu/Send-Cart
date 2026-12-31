@@ -455,8 +455,8 @@ export function VendorDashboard() {
             try {
               toast.loading("Verifying bank transfer with Paystack...", { id: "paystack-verify" });
 
-              // Server-to-server verification and database activation
-              await verifyPaystackUpgrade({
+                // Server-to-server verification and database activation
+              const result = await verifyPaystackUpgrade({
                 data: {
                   reference: response.reference,
                   tier: upgradeTier,
@@ -465,19 +465,34 @@ export function VendorDashboard() {
 
               toast.dismiss("paystack-verify");
 
-              // Sync local state upon confirmed server response
-              if (upgradeTier === "credits") {
-                const newCredits = (profile.order_credits || 0) + 50;
-                setProfile((prev) => (prev ? { ...prev, order_credits: newCredits } : prev));
+              // Sync local state from the authoritative server response
+              if (
+                result.tier === "credits" &&
+                "order_credits" in result &&
+                typeof result.order_credits === "number"
+              ) {
+                const credits = result.order_credits;
+                setProfile((prev) => (prev ? { ...prev, order_credits: credits } : prev));
                 toast.success("50 order credits added to your store! Thank you.");
-              } else if (upgradeTier === "pro") {
-                setProfile((prev) => (prev ? { ...prev, plan: "pro" } : prev));
-                toast.success("Your store is upgraded to Pro Merchant! Enjoy unlimited orders.");
-              } else if (upgradeTier === "power") {
-                setProfile((prev) => (prev ? { ...prev, plan: "power" } : prev));
-                toast.success("Your store is upgraded to Power Store!");
+              } else if ("plan" in result && result.plan) {
+                const nextPlan = result.plan;
+                const nextExpiry = result.plan_expires_at ?? null;
+                setProfile((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        plan: nextPlan,
+                        plan_expires_at: nextExpiry,
+                      }
+                    : prev,
+                );
+                toast.success(
+                  nextPlan === "power"
+                    ? "Your store is upgraded to Power Store!"
+                    : "Your store is upgraded to Pro Merchant! Enjoy unlimited orders.",
+                );
               }
-              
+
               setPendingUpgrades((prev) => prev.filter((tx) => tx.reference !== response.reference));
               setUpgradeTier(null);
             } catch (verifyErr: unknown) {
@@ -792,26 +807,6 @@ export function VendorDashboard() {
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "We couldn’t sign you in.");
-    } finally {
-      setAuthBusy(false);
-    }
-  };
-
-  const sendPasswordReset = async () => {
-    if (!email.trim()) {
-      toast.error("Enter your email address to receive a reset link.");
-      return;
-    }
-    setAuthBusy(true);
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (error) throw error;
-      toast.success(`Password reset link sent to ${email.trim()}. Check your email.`);
-      setAuthMode("signin");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not send password reset link.");
     } finally {
       setAuthBusy(false);
     }
@@ -1276,41 +1271,47 @@ export function VendorDashboard() {
   );
   
   if (!userId || !profile) {
-        if (authMode === "forgot") {
+    if (authMode === "forgot") {
       return (
         <main className="auth-page">
           <a href="/" className="auth-back-link"><ArrowRight className="back-arrow" /> Back to the shop</a>
           <div className="auth-card">
             <span className="auth-monogram">S</span>
             <p className="eyebrow">Account recovery</p>
-            <h1>Reset password.</h1>
-            <p className="auth-description">Enter your registered email address and we’ll send you an instant reset link.</p>
-            <label htmlFor="vendor-email">Email address</label>
-            <Input
-              id="vendor-email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") void sendPasswordReset();
-              }}
-            />
+            <h1>Get back into your shop.</h1>
+            <p className="auth-description">
+              If you signed up with Google, tap the button below — you don’t need a password.
+            </p>
             <Button
-              className="auth-submit"
-              disabled={authBusy || !email.trim()}
-              onClick={() => void sendPasswordReset()}
+              variant="outline"
+              className="social-login-button"
+              disabled={authBusy}
+              onClick={() => void socialSignIn("google")}
             >
-              {authBusy ? "Sending link…" : "Send recovery link"} <ArrowRight />
+              <GoogleMark /> Continue with Google
+            </Button>
+            <div className="form-divider"><span>email &amp; password account?</span></div>
+            <p className="auth-description">
+              Send an email from the address you registered with (include your shop name or link) to{" "}
+              <a href="mailto:hellosendcart@gmail.com?subject=SendCart%20Account%20Recovery">
+                hellosendcart@gmail.com
+              </a>
+              . We’ll verify you own the shop before helping you back in.
+            </p>
+            <Button asChild className="auth-submit">
+              <a href="mailto:hellosendcart@gmail.com?subject=SendCart%20Account%20Recovery">
+                Email support <ArrowRight />
+              </a>
             </Button>
             <p className="auth-switch">
-              Remembered your credentials?{" "}
+              Remembered your details?{" "}
               <button type="button" onClick={() => setAuthMode("signin")}>
                 Back to sign in
               </button>
             </p>
-            <p className="auth-footnote">Recovery links remain active for 60 minutes.</p>
+            <p className="auth-footnote">
+              For your security, we only handle recovery through your registered email address.
+            </p>
           </div>
         </main>
       );
