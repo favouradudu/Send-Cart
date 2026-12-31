@@ -253,6 +253,45 @@ export const Route = createFileRoute("/api/public/paystack-action")({
                 origin,
               );
             }
+           
+            if (pendingTx.status === "completed") {
+              const { data: vendorProfile } = await supabaseAdmin
+                .from("profiles")
+                .select("order_credits, plan, plan_expires_at")
+                .eq("id", userId)
+                .maybeSingle();
+
+              if (input.tier === "credits") {
+                return jsonWithCors(
+                  {
+                    success: true,
+                    tier: input.tier,
+                    order_credits: vendorProfile?.order_credits ?? 0,
+                    alreadyCompleted: true,
+                  },
+                  200,
+                  origin,
+                );
+              }
+
+              const resolvedPlan =
+                vendorProfile?.plan === "power" || vendorProfile?.plan === "pro"
+                  ? vendorProfile.plan
+                  : input.tier;
+
+              return jsonWithCors(
+                {
+                  success: true,
+                  tier: input.tier,
+                  plan: resolvedPlan,
+                  plan_expires_at: vendorProfile?.plan_expires_at ?? "",
+                  alreadyCompleted: true,
+                },
+                200,
+                origin,
+              );
+            }
+
             if (pendingTx.status !== "pending") {
               return jsonWithCors(
                 { error: "This payment reference has already been used." },
