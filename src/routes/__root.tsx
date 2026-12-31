@@ -138,8 +138,8 @@ function RootComponent() {
       <Outlet />
       <Toaster
         position="bottom-center"
-        offset={{ bottom: "45vh" }}
-        mobileOffset={{ bottom: "45vh" }}
+        offset={{ bottom: "65vh" }}
+        mobileOffset={{ bottom: "65vh" }}
       />
     </QueryClientProvider>
   );
