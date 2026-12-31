@@ -136,7 +136,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      <Toaster position="bottom-center" mobileOffset={80} />
+      <Toaster position="middle-center" mobileOffset={80} />
     </QueryClientProvider>
   );
 }
