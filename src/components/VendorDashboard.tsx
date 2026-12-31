@@ -1322,7 +1322,7 @@ export function VendorDashboard() {
         <div className="auth-card">
           <span className="auth-monogram">S</span>
           <p className="eyebrow">{authMode === "signin" ? "Seller dashboard" : "Live in 2 minutes"}</p>
-          <h1>{authMode === "signin" ? "Welcome" : "Create your free shop link."}</h1>
+          <h1>{authMode === "signin" ? "Welcome back" : "Create your free shop link."}</h1>
           <p className="auth-description">{authMode === "signin" ? "Sign in to manage your orders and products." : "No BVN, no card, no commission. Add your items right after you join."}</p>
           <Button variant="outline" className="social-login-button" disabled={authBusy} onClick={() => void socialSignIn("google")}><GoogleMark /> Continue with Google</Button>
           <div className="form-divider"><span>or with your email</span></div>
