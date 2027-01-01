@@ -145,6 +145,7 @@ export type Database = {
           dispatch_note: string | null
           id: string
           order_number: string
+          restocked_at: string | null
           status: string
           subtotal: number
           total: number
@@ -161,6 +162,7 @@ export type Database = {
           dispatch_note?: string | null
           id?: string
           order_number?: string
+          restocked_at?: string | null
           status?: string
           subtotal: number
           total: number
@@ -176,6 +178,7 @@ export type Database = {
           dispatch_note?: string | null
           id?: string
           order_number?: string
+          restocked_at?: string | null
           status?: string
           subtotal?: number
           total?: number
@@ -247,6 +250,7 @@ export type Database = {
           description: string
           id: string
           image_url: string
+          images: string[]
           name: string
           price: number
           stock: number
@@ -263,6 +267,7 @@ export type Database = {
           description?: string
           id?: string
           image_url?: string
+          images?: string[]
           name: string
           price: number
           stock?: number
@@ -278,6 +283,7 @@ export type Database = {
           description?: string
           id?: string
           image_url?: string
+          images?: string[]
           name?: string
           price?: number
           stock?: number
@@ -309,6 +315,7 @@ export type Database = {
           instagram_handle: string
           order_credits: number
           plan: string
+          plan_expires_at: string | null
           store_active: boolean
           store_location: string | null
           store_name: string
@@ -331,6 +338,7 @@ export type Database = {
           instagram_handle?: string
           order_credits?: number
           plan?: string
+          plan_expires_at?: string | null
           store_active?: boolean
           store_location?: string | null
           store_name?: string
@@ -352,6 +360,7 @@ export type Database = {
           instagram_handle?: string
           order_credits?: number
           plan?: string
+          plan_expires_at?: string | null
           store_active?: boolean
           store_location?: string | null
           store_name?: string
@@ -409,6 +418,15 @@ export type Database = {
         }
         Returns: Json
       }
+      complete_paystack_upgrade: {
+        Args: {
+          p_notes?: string
+          p_plan_type: string
+          p_reference: string
+          p_vendor_id: string
+        }
+        Returns: Json
+      }
       get_public_order_tracking: {
         Args: { p_order_number: string }
         Returns: Json
@@ -420,28 +438,18 @@ export type Database = {
         }
         Returns: boolean
       }
-      place_store_order:
-        | {
-            Args: {
-              p_customer_name: string
-              p_customer_phone: string
-              p_delivery_zone: string
-              p_items: Json
-              p_vendor_id: string
-            }
-            Returns: Json
-          }
-        | {
-            Args: {
-              p_customer_name: string
-              p_customer_phone: string
-              p_delivery_address?: string
-              p_delivery_zone: string
-              p_items: Json
-              p_vendor_id: string
-            }
-            Returns: Json
-          }
+      is_store_slug_closed: { Args: { p_slug: string }; Returns: boolean }
+      place_store_order: {
+        Args: {
+          p_customer_name: string
+          p_customer_phone: string
+          p_delivery_address?: string
+          p_delivery_zone: string
+          p_items: Json
+          p_vendor_id: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
