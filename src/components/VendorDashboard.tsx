@@ -1540,13 +1540,13 @@ export function VendorDashboard() {
     ctx.lineTo(1000, 1680);
     ctx.stroke();
 
-    ctx.font = "bold 34px sans-serif";
-    ctx.fillStyle = "#10B981";
-    ctx.fillText("⚡ POWERED BY SENDCART", 80, 1750);
+    ctx.font = "500 26px sans-serif";
+    ctx.fillStyle = "#94A3B8";
+    ctx.fillText(`Shop catalog: ${window.location.origin}/s/${profile?.store_slug || ""}`, 80, 1745);
 
-    ctx.font = "400 30px sans-serif";
+    ctx.font = "400 22px sans-serif";
     ctx.fillStyle = "#64748B";
-    ctx.fillText(`Shop catalog: ${window.location.origin}/s/${profile?.store_slug || ""}`, 80, 1800);
+    ctx.fillText("Get your own shop link · sendcart.vercel.app", 80, 1790);
 
     const dataUrl = canvas.toDataURL("image/png");
     setDispatchImageUrl(dataUrl);
