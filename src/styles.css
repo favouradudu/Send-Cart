@@ -245,7 +245,7 @@
 
 .product-photo-button:hover>img { transform: scale(1.035); }
 .photo-tag { position: absolute; left: 9px; top: 9px; background: var(--background); padding: 6px 9px; font-size: 8px; z-index: 2; }
-.stock-counter { position: absolute; right: 8px; bottom: 8px; background: var(--background); padding: 6px 8px; font-size: 8px; z-index: 2; }
+.stock-counter { position: absolute; right: 8px; bottom: 44px; background: var(--background); padding: 6px 8px; font-size: 8px; z-index: 2; }
 .quick-add { position: absolute; left: 9px; right: 9px; bottom: 9px; height: 36px; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--background); font-size: 10px; opacity: 0; transform: translateY(5px); transition: opacity .18s, transform .18s; z-index: 2; }
 .product-photo-button:hover .quick-add, .product-photo-button:focus-visible .quick-add { opacity: 1; transform: translateY(0); }
 .quick-add svg { width:14px;height:14px; }
@@ -604,7 +604,7 @@
   .product-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px; }
   .product-photo-button { aspect-ratio:4/5; }
   .quick-add { left:6px;right:6px;bottom:6px;height:31px;font-size:9px;opacity:1;transform:none; }
-  .stock-counter { right:5px;bottom:43px;padding:5px 6px;font-size:7px; }
+  .stock-counter { right:8px;bottom:48px;padding:5px 6px;font-size:7px; }
   .photo-tag { left:6px;top:6px;padding:5px 6px;font-size:7px; }
   .product-details { padding-top:10px;gap:3px; }
   .product-details h3 { font-size:15px; }
