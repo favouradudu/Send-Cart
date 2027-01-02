@@ -1005,6 +1005,14 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
                         <p className="product-description-preview">{product.description}</p>
                       )}
                     </button>
+                    <button
+                      type="button"
+                      className="product-card-view-btn"
+                      onClick={() => openProductDetail(product)}
+                      aria-label={`View details for ${product.name}`}
+                    >
+                      View details
+                    </button>
                     <div className="product-variants" role="group" aria-label={`Options for ${product.name}`}>
                       {product.variants.map((variant) => {
                         const isSelected = currentVariant === variant;
