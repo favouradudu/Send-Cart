@@ -1025,7 +1025,10 @@ export function VendorDashboard() {
     if (!userId || !window.confirm(`Remove ${product.name} from your catalog?`)) return;
     const { error } = await supabase.from("products").delete().eq("id", product.id).eq("vendor_id", userId);
     if (error) {
-      toast.error("We couldn’t remove this product.");
+      const message = error.code === "23503"
+        ? "This product is linked to past orders. Archive it instead of deleting."
+        : "We couldn’t remove this product.";
+      toast.error(message);
       return;
     }
     setProducts((current) => current.filter((item) => item.id !== product.id));
