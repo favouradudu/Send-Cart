@@ -238,6 +238,7 @@ export function VendorDashboard() {
     description: "",
     price: "",
     compare_at_price: "",
+    price_negotiable: false,
     stock: "",
     variantRows: [] as VariantRow[],
     images: [] as string[],
@@ -847,6 +848,7 @@ export function VendorDashboard() {
       description: "",
       price: "",
       compare_at_price: "",
+      price_negotiable: false,
       stock: "",
       variantRows: [],
       images: [],
@@ -874,6 +876,7 @@ export function VendorDashboard() {
       description: product.description,
       price: String(product.price),
       compare_at_price: product.compare_at_price ? String(product.compare_at_price) : "",
+      price_negotiable: Boolean(product.price_negotiable),
       stock: String(product.stock),
       variantRows: toVariantRows(product.variants, product.price),
       images: getProductImages(product),
@@ -891,6 +894,7 @@ export function VendorDashboard() {
       description: product.description,
       price: String(product.price),
       compare_at_price: product.compare_at_price ? String(product.compare_at_price) : "",
+      price_negotiable: Boolean(product.price_negotiable),
       stock: String(product.stock),
       variantRows: toVariantRows(product.variants, product.price),
       images: getProductImages(product),
@@ -956,6 +960,7 @@ export function VendorDashboard() {
       description: draftProduct.description.trim(),
       price,
       compare_at_price: draftProduct.compare_at_price ? compareAt : null,
+      price_negotiable: draftProduct.price_negotiable,
       stock,
       variants,
       image_url: allImages[0] ?? "",
@@ -1947,6 +1952,16 @@ export function VendorDashboard() {
                     onChange={(e) => setDraftProduct({ ...draftProduct, visible: e.target.checked })}
                   />
                   <span>Display live on shop floor immediately (Uses 1 active slot)</span>
+                </label>
+              </div>
+              <div className="form-span-two">
+                <label className="shelf-checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={draftProduct.price_negotiable}
+                    onChange={(e) => setDraftProduct({ ...draftProduct, price_negotiable: e.target.checked })}
+                  />
+                  <span>Price negotiable (Listed price stays in cart; shows a “Negotiable” label)</span>
                 </label>
               </div>
               <div className="form-span-two"><label htmlFor="product-description">Product description</label><Textarea id="product-description" placeholder="Specifications, scent notes, condition, or size details" value={draftProduct.description} onChange={(event) => setDraftProduct({ ...draftProduct, description: event.target.value })} /></div>
