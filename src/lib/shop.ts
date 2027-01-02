@@ -8,6 +8,7 @@ export type ShopProduct = {
   description: string;
   price: number;
   compare_at_price: number | null;
+  price_negotiable?: boolean;
   stock: number;
   variants: string[];
   image_url: string;
@@ -292,7 +293,13 @@ export function buildWhatsAppOrderMessage(input: {
   customerPhone: string;
   deliveryZone: string;
   deliveryAddress?: string;
-  items: Array<{ name: string; quantity: number; unitPrice: number; variant: string }>;
+  items: Array<{
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    variant: string;
+    negotiable?: boolean;
+  }>;
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -306,7 +313,7 @@ export function buildWhatsAppOrderMessage(input: {
 
   const lines = input.items.map(
     (item) =>
-      `• ${item.name || "Item"}${item.variant ? ` (${item.variant})` : ""} × ${item.quantity} — ${formatNaira((item.quantity || 1) * (item.unitPrice || 0))}`,
+      `• ${item.name || "Item"}${item.variant ? ` (${item.variant})` : ""} × ${item.quantity} — ${formatNaira((item.quantity || 1) * (item.unitPrice || 0))}${item.negotiable ? " (Negotiable)" : ""}`,
   );
 
   const isZeroFee = input.deliveryFee === 0;
