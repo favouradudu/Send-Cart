@@ -120,6 +120,9 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
   const [pickerProduct, setPickerProduct] = useState<ShopProduct | null>(null);
   const [pickerVariant, setPickerVariant] = useState<string>("");
   const [pickerImageIndex, setPickerImageIndex] = useState(0);
+  const [detailProduct, setDetailProduct] = useState<ShopProduct | null>(null);
+  const [detailVariant, setDetailVariant] = useState<string>("");
+  const [detailImageIndex, setDetailImageIndex] = useState(0);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -329,6 +332,13 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
     }
   };
 
+  const openProductDetail = (product: ShopProduct) => {
+    const selected = selectedVariants[product.id];
+    setDetailProduct(product);
+    setDetailVariant(selected ?? product.variants[0] ?? "");
+    setDetailImageIndex(0);
+  };
+
   const changeQuantity = (line: CartLine, delta: number) => {
     setCart((current) => {
       const otherVariantsQty = current
@@ -449,6 +459,7 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           quantity,
           unitPrice: getVariantPrice(product, variant),
           variant: getVariantLabel(variant),
+          negotiable: Boolean(product.price_negotiable),
         })),
         bankName: profile.bank_name || "",
         bankAccount: profile.bank_account || "",
@@ -928,49 +939,72 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
 
                 return (
                   <article className="product-card" key={product.id}>
-                    <button
-                      className="product-photo-button"
-                      onClick={() => handleCardAdd(product)}
-                      disabled={remainingStock < 1}
-                      aria-label={`Add ${product.name} to cart`}
-                    >
-                      <img
-                        src={product.image_url}
-                        alt={product.name}
-                        width={1024}
-                        height={1280}
-                        loading={index > 1 ? "lazy" : "eager"}
-                        decoding="async"
-                        fetchPriority={index === 0 ? "high" : "auto"}
-                      />
-                      {hasDiscount && <span className="photo-tag">On sale</span>}
-                      <span className="quick-add">
-                        <Plus aria-hidden="true" /> Add to cart {currentVariant ? `· ${getVariantLabel(currentVariant)}` : ""}
-                      </span>
-                      <span className="stock-counter">
-                        {product.stock < 1
-                          ? "Just sold out"
-                          : remainingStock < 1
-                            ? "All in your bag"
-                            : `${remainingStock} left`}
-                      </span>
-                    </button>
-                    <div className="product-details">
-                      <div>
-                        <span className="product-category">{product.category}</span>
-                        <h3>{product.name}</h3>
-                      </div>
-                      <div className="product-price">
-                        <span>
-                          {currentVariant
-                            ? formatNaira(currentPrice)
-                            : getProductPriceRange(product).hasRange
-                              ? `From ${formatNaira(currentPrice)}`
-                              : formatNaira(currentPrice)}
+                    <div className="product-card-media">
+                      <button
+                        type="button"
+                        className="product-photo-button"
+                        onClick={() => openProductDetail(product)}
+                        aria-label={`View details for ${product.name}`}
+                      >
+                        <img
+                          src={product.image_url}
+                          alt={product.name}
+                          width={1024}
+                          height={1280}
+                          loading={index > 1 ? "lazy" : "eager"}
+                          decoding="async"
+                          fetchPriority={index === 0 ? "high" : "auto"}
+                        />
+                        {hasDiscount && <span className="photo-tag">On sale</span>}
+                        <span className="stock-counter">
+                          {product.stock < 1
+                            ? "Just sold out"
+                            : remainingStock < 1
+                              ? "All in your bag"
+                              : `${remainingStock} left`}
                         </span>
-                        {hasDiscount && <del>{formatNaira(product.compare_at_price!)}</del>}
-                      </div>
+                      </button>
+                      <button
+                        type="button"
+                        className="product-card-add-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCardAdd(product);
+                        }}
+                        disabled={remainingStock < 1}
+                        aria-label={`Add ${product.name} to cart`}
+                      >
+                        <Plus aria-hidden="true" /> Add
+                      </button>
                     </div>
+                    <button
+                      type="button"
+                      className="product-card-info-btn"
+                      onClick={() => openProductDetail(product)}
+                    >
+                      <div className="product-details">
+                        <div className="product-details-main">
+                          <span className="product-category">{product.category}</span>
+                          <h3>{product.name}</h3>
+                        </div>
+                        <div className="product-price">
+                          <span>
+                            {currentVariant
+                              ? formatNaira(currentPrice)
+                              : getProductPriceRange(product).hasRange
+                                ? `From ${formatNaira(currentPrice)}`
+                                : formatNaira(currentPrice)}
+                          </span>
+                          {hasDiscount && <del>{formatNaira(product.compare_at_price!)}</del>}
+                          {product.price_negotiable && (
+                            <span className="product-negotiable-badge">Negotiable</span>
+                          )}
+                        </div>
+                      </div>
+                      {product.description?.trim() && (
+                        <p className="product-description-preview">{product.description}</p>
+                      )}
+                    </button>
                     <div className="product-variants" role="group" aria-label={`Options for ${product.name}`}>
                       {product.variants.map((variant) => {
                         const isSelected = currentVariant === variant;
@@ -1040,6 +1074,146 @@ export function Storefront({ storeSlug }: { storeSlug: string }) {
           </div>
         </footer>
       </main>
+
+      {/* Product Detail Bottom Sheet */}
+      <Sheet
+        open={Boolean(detailProduct)}
+        onOpenChange={(open) => {
+          if (!open) setDetailProduct(null);
+        }}
+      >
+        <SheetContent side="bottom" className="product-detail-sheet">
+          {detailProduct && (() => {
+            const imgs = getProductImages(detailProduct);
+            const activeImg = imgs[detailImageIndex] ?? detailProduct.image_url;
+            const activeVariant =
+              detailVariant || (detailProduct.variants.length === 1 ? (detailProduct.variants[0] ?? "") : "");
+            const activePrice = activeVariant
+              ? getVariantPrice(detailProduct, activeVariant)
+              : getProductPriceRange(detailProduct).hasRange
+                ? getProductPriceRange(detailProduct).min
+                : detailProduct.price;
+            const hasDiscount = Boolean(detailProduct.compare_at_price && detailProduct.compare_at_price > activePrice);
+            const inCartQty = cart
+              .filter((line) => line.product.id === detailProduct.id)
+              .reduce((sum, line) => sum + line.quantity, 0);
+            const remainingStock = Math.max(0, detailProduct.stock - inCartQty);
+            const needsVariantChoice = detailProduct.variants.length > 1 && !activeVariant;
+
+            return (
+              <>
+                <SheetHeader className="cart-sheet-heading">
+                  <p className="eyebrow">{detailProduct.category}</p>
+                  <SheetTitle>{detailProduct.name}</SheetTitle>
+                  <SheetDescription className="product-detail-meta">
+                    <span className="product-detail-price">
+                      {!activeVariant && getProductPriceRange(detailProduct).hasRange
+                        ? `From ${formatNaira(activePrice)}`
+                        : formatNaira(activePrice)}
+                    </span>
+                    {hasDiscount && (
+                      <del className="product-detail-compare">{formatNaira(detailProduct.compare_at_price!)}</del>
+                    )}
+                    {detailProduct.price_negotiable && (
+                      <span className="product-negotiable-badge">Negotiable</span>
+                    )}
+                    <span className="product-detail-stock">
+                      {detailProduct.stock < 1
+                        ? "Out of stock"
+                        : remainingStock < 1
+                          ? "All in your bag"
+                          : `${remainingStock} left`}
+                    </span>
+                  </SheetDescription>
+                </SheetHeader>
+
+                <div className="product-detail-body">
+                  {activeImg && (
+                    <div className="product-detail-gallery">
+                      <img
+                        src={activeImg}
+                        alt={detailProduct.name}
+                        className="product-detail-main-img"
+                      />
+                      {imgs.length > 1 && (
+                        <div className="product-detail-thumbs">
+                          {imgs.map((url, idx) => (
+                            <button
+                              type="button"
+                              key={`${url}-${idx}`}
+                              className={idx === detailImageIndex ? "is-active" : ""}
+                              onClick={() => setDetailImageIndex(idx)}
+                              aria-label={`View photo ${idx + 1} of ${detailProduct.name}`}
+                            >
+                              <img src={url} alt="" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {detailProduct.description?.trim() && (
+                    <p className="product-detail-description">{detailProduct.description}</p>
+                  )}
+
+                  {detailProduct.variants.length > 0 && (
+                    <div className="variant-options-group">
+                      <span className="variant-options-label">Options</span>
+                      <div className="variant-options-grid" role="radiogroup" aria-label={`Options for ${detailProduct.name}`}>
+                        {detailProduct.variants.map((v) => {
+                          const active = activeVariant === v;
+                          const parsed = parseVariant(v, detailProduct.price);
+                          return (
+                            <button
+                              key={v}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              className={`variant-option-btn ${active ? "is-active" : ""}`}
+                              onClick={() => setDetailVariant(v)}
+                            >
+                              <span>{parsed.name}</span>
+                              {parsed.price !== detailProduct.price && (
+                                <small style={{ display: "block", fontSize: "10px", opacity: 0.85 }}>
+                                  {formatNaira(parsed.price)}
+                                </small>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <SheetFooter className="cart-sheet-footer">
+                  <Button
+                    className="variant-picker-submit"
+                    disabled={remainingStock < 1 || needsVariantChoice}
+                    onClick={() => {
+                      const chosen = activeVariant || detailProduct.variants[0] || "One size";
+                      const added = addToCart(detailProduct, chosen);
+                      if (added) {
+                        if (detailProduct.variants.length > 0 && chosen) {
+                          setSelectedVariants((curr) => ({ ...curr, [detailProduct.id]: chosen }));
+                        }
+                        setDetailProduct(null);
+                      }
+                    }}
+                  >
+                    {detailProduct.stock < 1
+                      ? "Out of stock"
+                      : remainingStock < 1
+                        ? "All in your bag"
+                        : `Add to cart · ${formatNaira(activePrice)}`}
+                  </Button>
+                </SheetFooter>
+              </>
+            );
+          })()}
+        </SheetContent>
+      </Sheet>
       
       {/* Variant Selection Bottom Sheet */}
       <Sheet open={Boolean(pickerProduct)} onOpenChange={(open) => { if (!open) setPickerProduct(null); }}>
